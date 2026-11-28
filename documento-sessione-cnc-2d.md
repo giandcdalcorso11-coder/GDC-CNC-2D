@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 134
-**Ultimo aggiornamento:** 2026-11-28 15:10
+**Versione:** 135
+**Ultimo aggiornamento:** 2026-11-28 15:50
 
 ## Regole di co-editing
 
@@ -1302,8 +1302,27 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - [2026-11-13] **Icone «i» e scala del dettaglio estendibile** (richieste dell'utente). Accanto a ogni stile e al dettaglio un'icona «i» mostra, al passaggio del mouse, le anteprime degli esempi; gli esempi stanno ora in `stampe/catalogo/esempi.json` (stile + livello) e si aggiungono col pulsante «Aggiungi agli esempi» dello strumento o con `catalogo.py --aggiungi`. Lo slider ha la scala base a tre scatti e due spunte che la estendono: a sinistra *minimo* e *molto essenziale*, a destra *molto dettagliato* e *massimo*; i motori (`lavoro.py`, `fedele.py`, `da_immagine.py`) gestiscono i sette livelli. Il controllo segnala quando il livello più alto è troppo fitto (Layer massimo: 3,3× di sovrapposizione).
 - [2026-11-13] **Pacchetto dello strumento consegnato** all'utente: `strumento-stampe.zip` (8,8 MB, con `LEGGIMI.txt`) più `strumento/index.html` da solo. Il motore dipende da due file fuori da `stampe/`: `webui/js/font-tratto.js` e `webui/tools/figli-sagome.py`; vanno inclusi in ogni pacchetto. Se sul PC dell'utente non c'è Python resta la modalità «Prepara scheda».
 - [2026-11-13] **Il fronte SLICER ha letto questo lavoro e detto cosa integrare** (vedi le due note del 2026-11-13 nello Step 4): i motori restano qui, mentre controlli, penne, catalogo-come-cartella e provenienza passano di là. **Due disallineamenti trovati leggendo, da risolvere nella pulizia dello Step 15:** il codice delle stampe sta sul branch `claude/quirky-bohr-u9ktwd` mentre il documento sta su `claude/elegant-knuth-0396no`, dove `stampe/` contiene **solo** i 30 file di `.lavoro/` — immagini di lavorazione e un intero progetto 3MF, cioè residui — quindi il documento descrive settanta file che su quel branch non esistono; e va deciso se `stampe/` vive su un branch solo o su entrambi.
+- [2026-11-28] **Primo collaudo dell'utente sul PC: il server parte, ma un file col nome «Scultura “18” …» non si caricava.** Causa: nome del file in un'intestazione HTTP. Corretto (commit `30b596f`); vedi la voce di storico del 2026-11-28 15:50.
 
 ## Storico sessioni
+
+### [2026-11-28 15:50] (stampe) Primo collaudo sul PC: il nome del file con le virgolette curve bloccava lo strumento
+
+**Riepilogo:** l'utente ha avviato per la prima volta lo strumento delle stampe sul PC e il primo file vero (una foto chiamata `Scultura “18” nera opaca in tre viste1.png`) non partiva, con «String contains non ISO-8859-1 code point»; corretto in due righe, ora funziona.
+
+**Cosa è stato fatto:**
+
+**Bug: il nome del file con caratteri non latini bloccava il caricamento**
+
+**Sintomo:** nel pannello dei risultati compariva «Non riuscito — Failed to execute 'fetch' on 'Window': Failed to read the 'headers' property of 'RequestInit': String contains non ISO-8859-1 code point». L'anteprima del file si vedeva, e il motore non partiva.
+**Causa:** accertata. La pagina mandava il nome originale del file nell'intestazione HTTP `X-Nome`, e le intestazioni accettano solo caratteri ISO-8859-1: le virgolette curve `“ ”` (e in generale ciò che non è latino-1) la fanno rifiutare dal browser prima ancora dell'invio. Non l'avevo visto nei collaudi perché i miei file di prova avevano nomi semplici.
+**Fix applicato:** la pagina codifica il nome con `encodeURIComponent` e il server lo decodifica con `urllib.parse.unquote` prima di ripulirlo. Verificato inviando al server quel nome esatto (diventa `Scultura_18_nera_opaca_in_tre_viste1.png`); **confermato dall'utente sul PC: ora funziona.** Regola ricavata: i collaudi dello strumento vanno fatti anche con **nomi di file reali** (virgolette curve, accenti, spazi), non solo con nomi semplici.
+
+**File consegnati/modificati:** `stampe/strumento/template.html`, `stampe/strumento/strumento.py`, `stampe/strumento/index.html` (rigenerato) — branch `claude/quirky-bohr-u9ktwd`, commit `30b596f`.
+
+**Impatto su Vision/Pipeline:** nota nello Step 16.
+
+---
 
 ### [2026-11-28 14:28] (meccanica) La catena va anche sull'asse X, e la formula che avevo in mano presupponeva una macchina diversa
 
