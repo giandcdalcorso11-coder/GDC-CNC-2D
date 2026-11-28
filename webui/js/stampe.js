@@ -369,9 +369,35 @@ var Stampe = (function () {
     });
   }
 
+  /* CHIUDERE UNA TAB.
+   *
+   * Fino al 2026-11-28 qui c'era `if (!t || t === corrente) return;`, e
+   * `corrente` NON si azzera quando una stampa finisce — resta la stampa del
+   * Sender finché non ne parte un'altra, che è giusto per tutto il resto.
+   * Il risultato era che **la tab dell'ultima stampa non si poteva chiudere
+   * mai**: finita la stampa la × si accendeva, cambiava perfino il
+   * suggerimento in «Chiudi il racconto di questa stampa», e premendola non
+   * succedeva niente. Un pulsante che si accende e non fa nulla è peggio di
+   * un pulsante spento, perché spento almeno dice la verità.
+   *
+   * La condizione giusta non è «è la corrente», è «sta ancora stampando»:
+   * `viva()`, che è la domanda che quel `return` voleva fare. */
   function chiudi(id) {
     var t = trova(id);
-    if (!t || t === corrente) return;
+    if (!t) return;
+    if (viva(t)) return;
+
+    /* CHIUDERLA VUOL DIRE RINUNCIARE ALLA RIPRESA, se ce n'è una in sospeso:
+       l'istantanea vive nel Sender, ma senza questa tab non resta nessun
+       posto da cui farla ripartire. Si chiede, perché è l'unico gesto di
+       questa pagina che butta via mezz'ora di macchina per sbaglio. */
+    var conRipresa = t === corrente && !!State.data.stampa.ripresa;
+    if (conRipresa &&
+        !window.confirm('Questa stampa si può ancora riprendere. ' +
+                        'Chiudendo la tab ci rinunci: il disegno a metà ' +
+                        'resta sul foglio e per finirlo dovrai rilanciare ' +
+                        'tutta la stampa. Chiudo lo stesso?')) return;
+
     var w = document.getElementById('tabw-' + id);
     var p = document.getElementById('tab-' + id);
     var attiva = p && p.classList.contains('is-active');
@@ -381,6 +407,15 @@ var Stampe = (function () {
     /* Chiudendo quella che si stava guardando non si resta senza niente
        davanti: si torna al disegno, che è il posto da cui si parte. */
     if (attiva) vaiA('disegno');
+
+    /* Il Sender non racconta più niente a nessuno: `corrente` va azzerata
+       qui, altrimenti resterebbe a puntare una tab che non esiste più e
+       ogni respiro dello stato cercherebbe elementi scomparsi. La prossima
+       stampa ne aprirà una nuova, che è quello che deve succedere. */
+    if (t === corrente) {
+      corrente = null;
+      if (conRipresa) Sender.scartaRipresa();
+    }
   }
 
   function potatura() {
@@ -496,7 +531,12 @@ var Stampe = (function () {
     if (!box || !nota) return;
     var r = sua(t) ? State.data.stampa.ripresa : null;
     box.hidden = !r;
-    if (!r) return;
+    var x = document.querySelector('[data-chiudi="' + t.id + '"]');
+    if (!r) {
+      /* Niente più da riprendere: la × torna a costare quello che costava. */
+      if (x && !x.disabled) x.title = 'Chiudi il racconto di questa stampa';
+      return;
+    }
     var pc = r.totale ? Math.round(r.indice * 100 / r.totale) : 0;
     var testo = (r.volontaria ? 'Fermata da te al ' : 'Caduta al ') + pc +
                 '%: restano ' + r.restano + ' righe di ' + r.totale + '.';
@@ -510,6 +550,10 @@ var Stampe = (function () {
       ? ' L\'origine è ancora valida: basta confermare il foglio.'
       : ' Prima va rifatto l\'azzeramento ai blocchi.';
     nota.textContent = testo;
+
+    /* La × di questa tab adesso costa qualcosa, e deve dirlo prima di
+       essere premuta e non dopo. */
+    if (x && !x.disabled) x.title = 'Chiudi — rinunciando alla ripresa';
   }
 
   function durata(ms) {

@@ -315,13 +315,49 @@ const PROG = [
   const tabDopo = await page.evaluate(() => Stampe.aperte().length);
   ok('la ripresa continua nella stessa tab, non ne apre una seconda',
      tabDopo === tabPrima, tabPrima + ' prima, ' + tabDopo + ' dopo');
-
   /* Il preambolo deve essere PASSATO alla macchina, non solo calcolato: è la
      differenza fra una ripresa giusta e una ripresa che disegna altrove. */
   ok('il preambolo si vede nel registro, non solo nei comandi',
      r.cmd.indexOf('G21') >= 0 && r.cmd.indexOf('G90') >= 0 &&
      r.cmd.some((c) => /^G0 Z-18$/.test(c)),
      r.cmd.slice(0, 6).join(' | '));
+
+  /* CHIUDERE LA TAB DI UNA STAMPA RIPRENDIBILE VUOL DIRE RINUNCIARE, e
+     dev'essere una cosa che si sceglie, non che capita: l'istantanea vive
+     nel Sender, ma senza quella tab non resta nessun posto da cui farla
+     ripartire. */
+  let chiesto = 0;
+  page.on('dialog', (d) => { chiesto++; d.accept(); });
+  r = await page.evaluate((testo) => {
+    const vero = Api.sendMuto;
+    let n = 0, giu = false;
+    Api.sendMuto = function (riga) {
+      if (!giu && ++n === 7) { giu = true; Api.sendMuto = vero;
+                               return Promise.reject(new Error('caduta per la chiusura')); }
+      return vero(riga);
+    };
+    Sender.avvia(testo, 'da chiudere');
+  }, PROG);
+  await page.waitForTimeout(500);
+  r = await page.evaluate(() => {
+    const viste = Stampe.aperte();
+    const ultima = viste[viste.length - 1];
+    const c = !!Sender.riprendibile();
+    const titolo = (document.querySelector('[data-chiudi="' + ultima.id + '"]') || {}).title;
+    document.querySelector('[data-chiudi="' + ultima.id + '"]').click();
+    return { ripresaPrima: c, titolo: titolo,
+             tabVia: !document.getElementById('tab-' + ultima.id),
+             ripresaDopo: !!Sender.riprendibile() };
+  });
+  ok('la × avverte che chiudendo si rinuncia alla ripresa',
+     r.ripresaPrima === true && /ripresa/i.test(r.titolo || ''), r.titolo);
+  /* L'avviso nel suggerimento non basta: chiudere butta via mezz'ora di
+     macchina, e dev'essere un gesto confermato. */
+  ok('e prima di buttarla via lo chiede', chiesto === 1,
+     chiesto + ' domande');
+  ok('chiusa la tab, l\'istantanea si butta invece di restare orfana',
+     r.tabVia === true && r.ripresaDopo === false,
+     'tab via ' + r.tabVia + ', ripresa ' + r.ripresaDopo);
 
   /* SERVE UNA SECONDA CADUTA, e non è pignoleria: dopo la ripresa qui sopra
      non c'è più nessuna istantanea da cancellare, quindi un controllo fatto

@@ -169,11 +169,20 @@ const PROGRAMMA = (conPausa) => {
     const id = Stampe.aperte()[Stampe.aperte().length - 1].id;
     const b = document.querySelector('[data-chiudi="' + id + '"]');
     b.click();                                   // e non deve succedere niente
-    return { bloccata: b.disabled, ancora: !!document.getElementById('tab-' + id),
+    const dopoIlClic = !!document.getElementById('tab-' + id);
+    /* E ANCHE CHIAMANDOLA DIRETTAMENTE. Il pulsante spento ferma il dito, ma
+       `chiudi()` ha altri chiamanti — la potatura, per dirne uno — e la
+       condizione che protegge una stampa viva deve stare dentro alla
+       funzione, non solo sul pulsante. Senza questa riga il guardiano si
+       poteva togliere senza che nessun controllo se ne accorgesse. */
+    Stampe.chiudi(id);
+    return { bloccata: b.disabled, ancora: dopoIlClic,
+             dopoChiamata: !!document.getElementById('tab-' + id),
              titolo: b.title };
   });
   ok('mentre la stampa va, la sua tab non si puo` chiudere',
-     r.bloccata === true && r.ancora === true, r.titolo);
+     r.bloccata === true && r.ancora === true && r.dopoChiamata === true,
+     r.titolo);
 
   r = await page.evaluate(() => {
     const quante = Stampe.aperte().length;
@@ -208,6 +217,37 @@ const PROGRAMMA = (conPausa) => {
      r.restano + ' tab restano');
   ok('e chiudendo quella che si guardava si torna al disegno',
      r.attiva === 'tab-disegno', 'davanti ' + r.attiva);
+
+  /* L'ULTIMA. Fino al 2026-11-28 non si poteva chiudere: `corrente` non si
+     azzera quando una stampa finisce — resta la stampa del Sender finche'
+     non ne parte un'altra — e `chiudi()` rifiutava proprio quella. La × si
+     accendeva, il suggerimento diventava «Chiudi il racconto di questa
+     stampa», e premendola non succedeva niente. Il controllo di sopra non lo
+     vedeva perche' chiude `stampa-1`, che corrente non e'. */
+  r = await page.evaluate(() => {
+    const viste = Stampe.aperte();
+    const ultima = viste[viste.length - 1];
+    const bottone = document.querySelector('[data-chiudi="' + ultima.id + '"]');
+    const spento = bottone.disabled;
+    bottone.click();
+    return { prima: viste.length, dopo: Stampe.aperte().length,
+             stato: ultima.stato, spento: spento,
+             resta: !!document.getElementById('tab-' + ultima.id) };
+  });
+  ok('anche la tab dell\'ULTIMA stampa finita si chiude, non solo le vecchie',
+     r.spento === false && r.dopo === r.prima - 1 && r.resta === false,
+     'da ' + r.prima + ' a ' + r.dopo + ' tab, stato «' + r.stato + '»');
+
+  /* E chiusa quella, la stampa dopo deve aprirne una nuova: se `corrente`
+     restasse a puntare una tab che non esiste piu', le righe che arrivano
+     non avrebbero dove andare. */
+  r = await page.evaluate((p) => {
+    const prima = Stampe.aperte().length;
+    Sender.avvia(p, 'dopo la chiusura.svg');
+    return { prima: prima, dopo: Stampe.aperte().length };
+  }, PROGRAMMA(false));
+  ok('chiusa l\'ultima, la stampa dopo apre una tab nuova lo stesso',
+     r.dopo === r.prima + 1, 'da ' + r.prima + ' a ' + r.dopo);
 
   /* ============ NON SE NE ACCUMULANO ALL'INFINITO ============ */
 
