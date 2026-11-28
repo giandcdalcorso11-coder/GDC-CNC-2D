@@ -184,6 +184,38 @@ const PROGRAMMA = (conPausa) => {
      r.bloccata === true && r.ancora === true && r.dopoChiamata === true,
      r.titolo);
 
+  /* ====== PAUSA E INTERROMPI, GLI STESSI DUE IN DUE POSTI ======
+   *
+   * Dal 2026-11-28 quei due pulsanti stanno anche dentro alla tab. La cosa
+   * da proteggere non e' che ci siano: e' che non dicano MAI due cose
+   * diverse. Quel pulsante si chiama «Pausa» o «Riprendi» a seconda dello
+   * stato, e qui la macchina e' ferma a un cambio penna, cioe' nello stato
+   * in cui le due etichette si distinguono. */
+  r = await page.evaluate(() => {
+    const id = Stampe.aperte()[Stampe.aperte().length - 1].id;
+    const box = document.getElementById('comandi-' + id);
+    return {
+      visibile: box && !box.hidden,
+      nellaTab: box ? box.querySelector('[data-pausa]').textContent : null,
+      inColonna: document.getElementById('btn-pause').textContent,
+      stop: !!(box && box.querySelector('[data-stop]'))
+    };
+  });
+  ok('la tab della stampa in corso ha i suoi Pausa e Interrompi',
+     r.visibile === true && r.stop === true);
+  ok('e dicono la stessa cosa del pulsante in colonna',
+     r.nellaTab === r.inColonna && r.nellaTab === 'Riprendi',
+     'tab «' + r.nellaTab + '», colonna «' + r.inColonna + '»');
+
+  /* Lo stesso vale per le tab delle stampe VECCHIE: i loro comandi non
+     comanderebbero niente, quindi non ci sono. */
+  r = await page.evaluate(() => {
+    const viste = Stampe.aperte();
+    const box = document.getElementById('comandi-' + viste[0].id);
+    return box ? box.hidden : null;
+  });
+  ok('nelle tab delle stampe vecchie quei comandi non compaiono', r === true);
+
   r = await page.evaluate(() => {
     const quante = Stampe.aperte().length;
     /* La finestra del cambio penna e' aperta: si salta la correzione, che
@@ -196,9 +228,16 @@ const PROGRAMMA = (conPausa) => {
   });
   ok('riprendendo dal cambio penna NON nasce una seconda tab',
      r.nuove === 0 && r.stato === 'fine',
-     r.nuove + ' tab nuove, stato ' + r.stato);
-  ok('e quella stampa sa di aver avuto un cambio penna',
+     r.nuove + ' tab nuove, stato ' + r.stato);  ok('e quella stampa sa di aver avuto un cambio penna',
      r.ultima.pause === 1, r.ultima.pause + ' pause nel programma');
+
+  r = await page.evaluate(() => {
+    const id = Stampe.aperte()[Stampe.aperte().length - 1].id;
+    const box = document.getElementById('comandi-' + id);
+    return { nascosti: box.hidden, colonna: document.getElementById('btn-pause').disabled };
+  });
+  ok('finita la stampa i comandi se ne vanno dalla tab, come si spengono in colonna',
+     r.nascosti === true && r.colonna === true);
 
   /* ====================== CHIUDERE ====================== */
 
@@ -473,6 +512,22 @@ const PROGRAMMA = (conPausa) => {
      r.nodi > 0 && r.nodi <= 800, r.nodi + ' righe nel registro');
   ok('con in fondo l\'ultima arrivata',
      /riga numero 1199/.test(r.ultima), r.ultima.slice(-30));
+
+
+  /* E DEVONO FARE QUALCOSA, non solo comparire. Un pulsante collegato a
+     niente supera tutti i controlli sull'aspetto: l'abbiamo appena visto
+     con la × della tab, che si accendeva e non chiudeva. */
+  r = await page.evaluate((p) => {
+    Sender.avvia(p, 'da fermare dalla tab.svg');
+    document.getElementById('modal-annulla').click();   // «Più tardi»
+    const id = Stampe.aperte()[Stampe.aperte().length - 1].id;
+    const prima = Sender.stato();
+    document.querySelector('[data-stop="' + id + '"]').click();
+    return { prima: prima, dopo: Sender.stato() };
+  }, PROGRAMMA(true));
+  ok('l\'Interrompi della tab ferma la stampa davvero',
+     r.prima === 'cambio' && r.dopo === 'fermata',
+     'da «' + r.prima + '» a «' + r.dopo + '»');
 
   ok('nessun errore in pagina', errori.length === 0, errori.join(' | '));
   await browser.close();

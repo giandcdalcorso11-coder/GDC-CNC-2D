@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 138
-**Ultimo aggiornamento:** 2026-11-28 18:30
+**Versione:** 139
+**Ultimo aggiornamento:** 2026-11-28 19:10
 
 ## Regole di co-editing
 
@@ -620,6 +620,7 @@ mano a mano che le misure arrivano):
 - [2026-11-27] **Due guardie che si mascherano a vicenda non si possono rompere una per volta.** La guardia `zitto` in `manda()` e quella in `battito()` difendono la stessa cosa: tolta una sola, il comportamento osservabile non cambia. Risolto con `piu`, l'arnese di `rompi.py` per le difese doppie.
 - [2026-11-27] **Il campo per i comandi liberi esiste, in fondo alla tab Log.** Detto all'utente che non c'era, cercandolo nella tab Manuale. C'è, e serve per i comandi di diagnosi (`$#`, `G10 L20 P1`).
 
+- [2026-11-28] **Pausa e Interrompi anche nella tab della stampa**, su richiesta dell'utente, lasciandoli in colonna. Si duplicano i **pulsanti**, non la regola: azione, etichetta e abilitazione stanno in `Jog` e i due posti le chiedono, perché l'etichetta non è costante («Pausa»/«Riprendi») e due copie della regola finirebbero per dire cose diverse sulla stessa macchina. Nella tab compaiono solo mentre quella stampa è in corso. Pagina v154, 411 mutazioni.
 - [2026-11-28] **Bug: la tab dell'ultima stampa non si poteva chiudere.** La × si accendeva e non faceva niente, perché `chiudi()` rifiutava `t === corrente` e `corrente` non si azzera a stampa finita. La condizione giusta è `viva()`. Chiudere una tab ancora riprendibile butta l'istantanea, e lo chiede prima. Segnalato dall'utente; il banco guardava solo che il pulsante fosse spento, e una mutazione NON VISTA l'ha detto. Pagina v153, 407 mutazioni.
 - [2026-11-28] **Bug vecchio, trovato provando la ripresa sulla strada vera: «Interrompi» finiva in «Interrotta da un errore».** `interrompi()` mette lo stato a «fermata» e poi `Api.svuota()` rifiuta la trentina di righe in coda; quei rifiuti arrivavano a `fallita()`. **Invisibile in modalità finta**, dove la coda di Api è sempre vuota — un banco che diceva la verità su una strada che la macchina non percorre. Corretto, e provato su un WebSocket finto che risponde con 40 ms di ritardo.
 - [2026-11-28] **La ripresa vale anche dopo un'interruzione volontaria**, con **un passo invece di due**: l'origine è intatta perché `interrompi()` non manda nessun reset. Il passo si salta guardando se l'azzeramento c'è **adesso**, non se la fermata era volontaria. I pulsanti stanno **nella tab della stampa**, non nella colonna dei controlli, e la ripresa **continua nella stessa tab** grazie a un numero di lavoro che la ripresa non fa crescere. Pagina v152, 26 controlli, 403 mutazioni.
@@ -1423,8 +1424,17 @@ Senza `rompi.py` sarebbero passati tutti e due.
 
 **Un pulsante che si accende e non fa niente è peggio di uno spento**, perché spento almeno dice la verità. Vale la pena ricordarlo: il difetto era visibile a occhio da settimane e nessuno dei venti banchi lo prendeva.
 
+**Aggiunto alle 19:10 — Pausa e Interrompi anche nella tab, duplicati ma non copiati.** Pagina **v154**, su richiesta dell'utente: restano in colonna e compaiono anche nella tab della stampa in corso.
+
+**Quello che si duplica sono i pulsanti, non la regola.** In testa a `jog.js` c'era già scritto, per il pannello del movimento, che *«due copie dello stesso pannello prima o poi divergono»*, e qui il rischio è più concreto del solito: quel pulsante **non ha un'etichetta costante** — si chiama «Pausa» o «Riprendi» a seconda dello stato — quindi due copie della regola sono due posti in cui un giorno uno dice Pausa e l'altro Riprendi, sulla stessa macchina nello stesso momento. Azione, etichetta e abilitazione vivono ora in `Jog` (`pausa()`, `interrompi()`, `etichetta()`, `attivi()`) e i due posti le **chiedono** invece di ricavarle: `app.js` non calcola più l'etichetta da sé.
+
+Nella tab i comandi compaiono **solo mentre quella stampa è in corso** — in una tab finita non comanderebbero niente — e scompaiono alla fine, come in colonna si spengono.
+
+**Quattro controlli nuovi, e quello che conta è il secondo:** che le due etichette dicano la stessa cosa, verificato nello stato di cambio penna, cioè l'unico in cui «Pausa» e «Riprendi» si distinguono. Più uno che l'Interrompi della tab **fermi davvero la stampa**: un pulsante collegato a niente supera tutti i controlli sull'aspetto, e lo si era appena visto con la × che si accendeva e non chiudeva.
+
 **File consegnati/modificati:**
 
+- `webui/js/jog.js` — azione, etichetta e abilitazione dei due comandi, in un posto solo
 - `webui/js/ripresa.js` — **nuovo**: il calcolo del punto di ripresa e del preambolo
 - `webui/tools/prova-ripresa.js` — **nuovo**: 20 controlli
 - `webui/js/sender.js` — l'istantanea della caduta, `riparti()`, la decodifica delle sentinelle in un posto solo, la stima del rimanente corretta
@@ -1434,7 +1444,7 @@ Senza `rompi.py` sarebbero passati tutti e due.
 - `webui/js/stampe.js` — il riquadro della ripresa dentro la tab, e la ripresa che continua nella stessa tab
 - `webui/css/components.css` — `.st-ripresa`
 - `webui/tools/prova-stampe.js` — la chiusura dell'ultima tab, e `chiudi()` chiamata direttamente
-- `webui/tools/rompi.py` — 385 → **407** mutazioni
+- `webui/tools/rompi.py` — 385 → **411** mutazioni
 - `misure/cavi-box-e-alloggiamenti.md` — nuova sezione «Aggiornato il 2026-11-28», e la vecchia proposta marcata come superata senza cancellarla
 - `documento-sessione-cnc-2d.md` — v132 → v133
 

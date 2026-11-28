@@ -343,6 +343,17 @@ var Stampe = (function () {
              Compare solo nella tab della stampa a cui si riferisce: le altre
              raccontano stampe diverse, e un pulsante che riprende qualcos'altro
              è il genere di cosa che si preme una volta sola. */
+          /* PAUSA E INTERROMPI, gli stessi due della colonna. Qui stanno
+             accanto al percorso che avanza, che è dove si guarda mentre la
+             macchina lavora; in colonna restano perché da lì si raggiungono
+             anche stando sul disegno. Quello che si duplica sono i pulsanti:
+             che cosa fanno e come si chiamano lo decide `jog.js`, in un
+             posto solo. Compaiono solo nella tab della stampa in corso —
+             in una tab finita non comanderebbero niente. */
+          '<div class="btn-row" id="comandi-' + t.id + '" hidden>' +
+            '<button class="btn btn-ghost" data-pausa="' + t.id + '">Pausa</button>' +
+            '<button class="btn btn-danger" data-stop="' + t.id + '">Interrompi</button>' +
+          '</div>' +
           '<div class="st-ripresa" id="ripresa-' + t.id + '" hidden>' +
             '<p id="ripnota-' + t.id + '"></p>' +
             '<div class="btn-row">' +
@@ -366,6 +377,8 @@ var Stampe = (function () {
     panel.addEventListener('click', function (e) {
       if (e.target.closest('[data-riprendi]')) Popup.ripresa();
       else if (e.target.closest('[data-scarta]')) Sender.scartaRipresa();
+      else if (e.target.closest('[data-pausa]')) Jog.pausa();
+      else if (e.target.closest('[data-stop]')) Jog.interrompi();
     });
   }
 
@@ -514,10 +527,25 @@ var Stampe = (function () {
       }
     }
 
+    riquadroComandi(t);
     riquadroRipresa(t);
     riquadroDati(t, pc);
     accendiFoglio(t);
     riquadroCodice(t);
+  }
+
+  /* I DUE COMANDI DELLA STAMPA IN CORSO. L'etichetta si chiede a `jog.js`
+     invece di ricavarla qui: è la stessa che porta il pulsante in colonna, e
+     due pulsanti che dicono cose diverse sulla stessa macchina sarebbero
+     peggio di un pulsante solo. */
+  function riquadroComandi(t) {
+    var box = document.getElementById('comandi-' + t.id);
+    if (!box) return;
+    var vivo = sua(t) && viva(t);
+    box.hidden = !vivo;
+    if (!vivo) return;
+    var p = box.querySelector('[data-pausa]');
+    if (p) p.textContent = Jog.etichetta();
   }
 
   /* IL RIQUADRO DELLA RIPRESA. Dice tre cose prima del pulsante, che sono

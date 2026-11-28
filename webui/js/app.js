@@ -155,10 +155,13 @@
     var inCorso = s.stato === 'invio' || s.stato === 'pausa' || s.stato === 'cambio';
     var box = document.getElementById('prog');
 
-    document.getElementById('btn-pause').disabled = !inCorso;
-    document.getElementById('btn-abort').disabled = !inCorso;
-    document.getElementById('btn-pause').textContent =
-      (s.stato === 'pausa' || s.stato === 'cambio') ? 'Riprendi' : 'Pausa';
+    /* Stato ed etichetta vengono da Jog e non si ricavano qui: gli stessi
+       due pulsanti stanno anche dentro alla tab della stampa, e due regole
+       uguali scritte in due file sono due regole che un giorno dicono cose
+       diverse. */
+    document.getElementById('btn-pause').disabled = !Jog.attivi();
+    document.getElementById('btn-abort').disabled = !Jog.attivi();
+    document.getElementById('btn-pause').textContent = Jog.etichetta();
 
     /* Mentre una stampa è in corso «Invia» non deve essere premibile: una
        seconda stampa sulla stessa macchina non ha nessun significato buono. */
