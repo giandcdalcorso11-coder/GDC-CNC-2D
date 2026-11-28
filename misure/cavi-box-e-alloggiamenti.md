@@ -114,6 +114,94 @@ sopra la rotaia ci sono **35,8 mm**, non infiniti. Una catena appoggiata lì
 sopra con un'ansa più alta di 36 mm viene presa in pieno dalla trave. Il posto
 giusto è **sulla tavola di fianco alla rotaia**, da Z 0.
 
+### Aggiornato il 2026-11-28 — la catena vera è un'altra, ed è sull'asse X
+
+Tutto quello che sta sopra dimensiona una catena **da progettare**. Quella che
+sta sulla macchina è **un'altra**: un modello preso da MakerWorld, stampato in
+PETG e provato dall'utente, che scorre bene e gli piace. I numeri che contano
+adesso sono questi, e dove litigano con quelli sopra vincono questi.
+
+**26 maglie: 24 centrali più la prima e l'ultima, fissate.** Non calcolate —
+**misurate provando la corsa sulla macchina.** La prima stima dell'utente era
+28 + 2; la prova ne ha tolte quattro.
+
+**L'estremo fisso va al capo destro della trave, e l'ansa penzola libera.**
+Non a metà corsa come dice la formula qui sopra. Quella formula vale **solo se
+la catena ha una corsia propria**, fuori dalla sagoma spazzata dal carrello:
+una mensola o un canale a fianco o sotto, con il carrello che passa accanto al
+ramo basso e una staffa che scavalca. Qui la catena corre **sopra al carrello,
+nella sua stessa corsia**, e un ancoraggio a metà trave sarebbe un muro contro
+cui il carrello sbatte. Costruire la mensola per risparmiare una dozzina di
+maglie non vale il pezzo in più.
+
+**Quindi la lunghezza si calcola diversamente.** Con l'estremo al capo non è
+`corsa / 2 + π·R + 40`, ma:
+
+```
+distanza (ancoraggio → attacco sul carrello, col carrello all'estremo PIÙ LONTANO)
+  +  π · R  +  margine
+```
+
+e quella distanza **non è la corsa**: la trave è lunga ~550 mm per una corsa di
+253, quindi fra l'ancoraggio e il fine corsa c'è anche il tratto morto. È il
+motivo per cui 26 maglie sono giuste qui e sarebbero il doppio del necessario
+in una configurazione a mensola.
+
+**Le maglie di troppo non restano ferme: si aggiungono all'ansa che penzola** e
+scendono più in basso a ogni ciclo. Il controllo da fare col carrello
+all'estremo destro — il momento in cui pende di più — è che l'ansa non arrivi
+sulla rotaia Y, sui cavi o sul foglio.
+
+**Attacco al carrello X: quattro bulloni M3 passanti con dado, non una clip.**
+L'ultima maglia è l'unico punto che prende tutta la forza, e la prende
+alternata: tira all'andata, spinge al ritorno, migliaia di volte per stampa.
+Una clip tiene per precarico elastico e il **PETG scorre a freddo**, quindi il
+precarico cala da solo nel giro di settimane: scatta bene oggi ed è lasca fra
+un mese, senza che niente lo annunci. In più un braccio di clip carica gli
+strati a sbucciatura, che è la direzione debole di una stampa. E se molla, la
+catena cade sul foglio a metà stampa.
+
+Regole per la staffa:
+
+- **rondella sotto la testa e sotto il dado.** Senza, la testa affonda nel PETG
+  sotto carico e il serraggio se ne va da solo — lo stesso difetto della clip,
+  rientrato dalla finestra;
+- **i quattro fori a rettangolo, non in fila:** quattro punti allineati non
+  oppongono niente alla rotazione;
+- **spaziati il più possibile lungo X**, la direzione del tiro: la catena tira
+  in orizzontale a un'altezza sopra il piano dei bulloni, e il momento che ne
+  nasce cerca di sollevare il bordo lontano della staffa. Più sono distanti in
+  quella direzione, meno sollevamento prende ciascuno;
+- **la staffa appoggia di piano:** i bulloni serrano e posizionano, è la faccia
+  che porta;
+- **accesso alle chiavi dopo il montaggio**, altrimenti i dadi non si
+  ricontrollano mai;
+- **un'asola per la fascetta sulla staffa**, così il cavo è bloccato lì e non
+  sull'ultima maglia;
+- **perno sfilabile sull'ultima maglia**, per staccare la catena senza smontare
+  la staffa e senza rifare l'allineamento.
+
+**Ai due capi, le tre cose che si sbagliano sempre:** fermacavo dentro la
+catena a **tutti e due** gli estremi (senza, ogni inversione tira sui
+connettori del servo e del motore, e il filo si rompe dove non si vede); i due
+attacchi **alla stessa quota e paralleli**, altrimenti l'ansa si svergola e le
+maglie strisciano di fianco invece di rotolare; **cavo lento dentro**, perché
+un cavo teso viene segato dalle curve.
+
+**Quello che di questa catena non è ancora misurato:** il **passo** (va preso
+su dieci maglie da perno a perno e diviso per dieci — su una sola l'errore di
+lettura è il 5%), il **peso** delle 26 maglie montate, e il **raggio** reale.
+Le stime usate finora (passo ~22, R ~35, ansa ~93, ~0,3 kg/m) vengono dal 3MF,
+non dal calibro sul pezzo stampato.
+
+**La massa sul carrello resta il costo da verificare, e non sui cuscinetti.**
+I cuscinetti reggono il carico in qualunque direzione; il punto è che il motore
+deve **accelerare e fermare** quella massa migliaia di volte, con lo sbalzo di
+70,47 mm che la moltiplica sull'imbardata. Il modo in cui si manifesta non è un
+cedimento ma un **passo perso**, cioè un disegno che non chiude dove è partito.
+Si misura con una prova sola: **lo stesso disegno prima e dopo** aver montato
+la catena.
+
 Sezione interna proposta: **10 × 8 mm**, pareti 2 mm, quindi **14 × 12 esterni**.
 Dieci millimetri di larghezza bastano per sette fili sottili affiancati; se si
 preferisce tenere i due cavi separati, meglio due catene strette che una larga —
@@ -126,6 +214,12 @@ i fili che si accavallano dentro a una catena si consumano l'uno contro l'altro.
 | **Catena stampata** | tiene il cavo su un percorso preciso, non si impiglia, si ripara una maglia per volta | 84 mm di ansa, massa in più sull'asse, 33 maglie da stampare | la scelta buona per l'asse Y |
 | **Cavo piatto a U** (come le testine delle stampanti 3D) | leggerissimo, niente da stampare, ansa di pochi millimetri | vuole un cavo piatto vero, e va guidato ai due capi | la scelta buona per l'asse X, sopra la trave |
 | **Cavo sospeso in alto** | zero attrito, zero massa | serve un sostegno sopra la macchina, e il cavo oscilla | se un giorno la macchina avrà una struttura sopra |
+
+> **Superata il 2026-11-28.** La proposta qui sotto — cavo piatto sull'asse X —
+> è archiviata: l'utente ha stampato, provato e scelto la **catena anche
+> sull'asse X**. La resta scritta perché il motivo per cui era stata fatta (la
+> massa sul carrello) non è sparito: è diventato una cosa da **misurare**
+> invece che da temere. Vedi la sezione «Aggiornato il 2026-11-28».
 
 **Proposta:** catena sull'asse Y, cavo piatto sulla trave per l'asse X. Non è
 pigrizia: l'asse X porta la penna, e ogni grammo sul carrello è massa che

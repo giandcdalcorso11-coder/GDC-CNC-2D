@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 132
-**Ultimo aggiornamento:** 2026-11-27 18:05
+**Versione:** 133
+**Ultimo aggiornamento:** 2026-11-28 14:28
 
 ## Regole di co-editing
 
@@ -907,7 +907,8 @@ mano a mano che le misure arrivano):
 
 **Decisioni progettuali:**
 - **Il box va nella striscia da 140,04 mm, non in quella da 147,5.** A sinistra ci sono **due** strisce libere e non una: la prima (X −493,74 … −353,70) ha **altezza libera** perché la trave finisce lì; la seconda (fino a X −206,20) è più larga ma ha il **soffitto a Z 104,18**, dove il portale ci passa sopra. Un box alto 120 nella seconda lo prende in pieno il portale
-- **Catena stampata sull'asse Y, cavo piatto sopra la trave per l'asse X.** La faccia superiore della trave è a **Z 127,68** e sopra non c'è niente: un cavo lì è più alto del foglio, della penna e di qualunque cosa appoggi sul piano — **toglie** il cavo dal piano invece di spostarlo. Sull'asse X la catena è scartata non per ingombro ma per massa: 17 maglie sul carrello sono peso nel posto peggiore della macchina, con lo **sbalzo di 70,47 mm** in Y che lo moltiplica sull'imbardata (vedi `cad-assieme.md`)
+- **Catena stampata su tutti e due gli assi.** *Supera la decisione del 2026-10-27* («cavo piatto sopra la trave per l'asse X»), su scelta dell'utente del 2026-11-28: ha stampato una catena presa da MakerWorld, l'ha provata e gli piace come scorre. Sull'asse X **26 maglie** (24 centrali + la prima e l'ultima), **misurate provando la corsa**, non calcolate. L'estremo fisso va al **capo destro della trave** con l'ansa che penzola libera — non a metà corsa, perché quella disposizione vuole una corsia dedicata fuori dalla sagoma del carrello e qui la catena corre **sopra al carrello, nella sua stessa corsia**. La massa sul carrello resta il costo da pagare, ma diventa **una cosa da misurare** (stesso disegno prima e dopo) invece che un motivo per scartare
+- ~~**Catena stampata sull'asse Y, cavo piatto sopra la trave per l'asse X.**~~ *(superata il 2026-11-28, vedi sopra; il motivo resta valido ed è registrato)* La faccia superiore della trave è a **Z 127,68** e sopra non c'è niente: un cavo lì è più alto del foglio, della penna e di qualunque cosa appoggi sul piano — **toglie** il cavo dal piano invece di spostarlo. Sull'asse X la catena è scartata non per ingombro ma per massa: 17 maglie sul carrello sono peso nel posto peggiore della macchina, con lo **sbalzo di 70,47 mm** in Y che lo moltiplica sull'imbardata (vedi `cad-assieme.md`)
 - **Gli alloggiamenti sono due oggetti, non uno.** I fogli A5 in piano entrano per **mezzo millimetro** (148 contro 147,5) e le penne in piedi non ci stanno sotto un soffitto di 104: quindi un vano **basso** sotto la trave (fogli coricati, moduli) e una rastrelliera **alta** accanto al box, dove l'altezza è libera. Progettare un contenitore unico sarebbe stato scoprirlo a stampa fatta
 
 **Criterio di completamento:** portando i carrelli a tutte e quattro le combinazioni di fine corsa nessun cavo sfiora il piano né si impiglia; il coperchio del box chiude con il circuito dentro e si vede; fogli, penne e moduli stanno al loro posto
@@ -915,6 +916,9 @@ mano a mano che le misure arrivano):
 **Note (cronologia dello step):**
 - [2026-10-27] **`misure/cavi-box-e-alloggiamenti.md`:** le due strisce a sinistra, i percorsi possibili per i due assi, e la catena dimensionata — **passo 16, raggio 30**, che fa 29,9° per giunto e rispetta la regola dei 5÷10 diametri di cavo; **17 maglie su X e 16 su Y**, ansa alta **84 mm**. Tutti i numeri vengono dal STEP, non dallo schermo.
 - [2026-10-27] **Tre misure mancano e non si inventano:** la **sezione della rotaia destra** (nel CAD c'è la cremagliera, non la rotaia) e dove ci si può avvitare, l'**ingombro della scheda** con driver e alimentatore, il **diametro vero dei cavi**. E i 140 mm vanno confermati col metro, perché la posizione dei blocchi nel CAD vale ±2 mm.
+- [2026-11-28] **La catena di MakerWorld è stata stampata, montata e accorciata sulla macchina: 24 maglie centrali + 2 di estremità.** La prima stima dell'utente era 28 + 2; la prova sulla corsa reale ne ha tolte quattro. Tutti i conti della sezione «Catena portacavi stampata» in `misure/cavi-box-e-alloggiamenti.md` (passo 16, raggio 30, 17 maglie su X) dimensionano una catena **da progettare** e **non valgono per questa**: le stime di questa (passo ~22, R ~35, ansa ~93 mm, ~0,3 kg/m) vengono dal 3MF, non dal calibro sul pezzo stampato. **Da misurare ancora:** passo su dieci maglie, peso delle 26 montate, raggio reale.
+- [2026-11-28] **L'estremo fisso a metà corsa non vale per questa macchina, e la formula del documento lo dava per scontato.** `corsa/2 + π·R + 40` presuppone che la catena abbia **una corsia propria** fuori dalla sagoma spazzata dal carrello — mensola o canale, con una staffa che scavalca. Qui la catena corre sopra al carrello, nella sua stessa corsia: un ancoraggio a metà trave è un muro. Con l'estremo al capo la lunghezza è `distanza ancoraggio→carrello all'estremo più lontano + π·R + margine`, e quella distanza **non è la corsa**, perché la trave è lunga ~550 mm per una corsa di 253 e in mezzo c'è il tratto morto. È il motivo per cui 26 maglie sono giuste qui e sarebbero il doppio del necessario a mensola.
+- [2026-11-28] **Attacco al carrello X: quattro bulloni M3 passanti con dado, non una clip** — l'utente lo sta disegnando. L'ultima maglia prende tutta la forza, alternata, migliaia di volte per stampa; una clip tiene per precarico elastico e il **PETG scorre a freddo**, quindi il precarico cala da solo in qualche settimana senza annunciarlo, e un braccio di clip carica gli strati a sbucciatura. Se molla, la catena cade sul foglio a metà stampa. Specifica completa della staffa (rondelle, fori a rettangolo e spaziati lungo il tiro, appoggio di piano, accesso alle chiavi, asola per la fascetta, perno sfilabile) in `misure/cavi-box-e-alloggiamenti.md`.
 
 ### Step 9 — Il telecomando della macchina
 
@@ -1299,6 +1303,45 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - [2026-11-13] **Il fronte SLICER ha letto questo lavoro e detto cosa integrare** (vedi le due note del 2026-11-13 nello Step 4): i motori restano qui, mentre controlli, penne, catalogo-come-cartella e provenienza passano di là. **Due disallineamenti trovati leggendo, da risolvere nella pulizia dello Step 15:** il codice delle stampe sta sul branch `claude/quirky-bohr-u9ktwd` mentre il documento sta su `claude/elegant-knuth-0396no`, dove `stampe/` contiene **solo** i 30 file di `.lavoro/` — immagini di lavorazione e un intero progetto 3MF, cioè residui — quindi il documento descrive settanta file che su quel branch non esistono; e va deciso se `stampe/` vive su un branch solo o su entrambi.
 
 ## Storico sessioni
+
+### [2026-11-28 14:28] (meccanica) La catena va anche sull'asse X, e la formula che avevo in mano presupponeva una macchina diversa
+
+**Riepilogo:** l'utente ha stampato, montato e **accorciato sulla macchina** la catena portacavi presa da MakerWorld — **24 maglie centrali + 2 di estremità**, quattro in meno della sua prima stima — e ha deciso di usarla **anche sull'asse X**, archiviando la proposta del cavo piatto; nel discutere la lunghezza ho applicato la formula `corsa/2 + π·R` senza accorgermi che presuppone una **corsia dedicata** per la catena, che questa macchina non ha, e l'utente mi ha corretto con l'osservazione più semplice possibile: a metà corsa l'ancoraggio **blocca il carrello**.
+
+**Cosa è stato fatto:**
+
+- **Dimensionamento rifatto per la configurazione reale.** Con l'estremo fisso al capo destro della trave e l'ansa che penzola, la lunghezza è `distanza ancoraggio→attacco col carrello all'estremo più lontano + π·R + margine`. E quella distanza **non è la corsa**: la trave è ~550 mm per una corsa di 253, quindi c'è il tratto morto in mezzo. Avevo detto «13 maglie, ne hai montate 30, è il doppio» — sbagliato due volte, prima sulla configurazione e poi sul conto. Il numero buono non l'ha dato nessun calcolo: **l'ha dato la prova dell'utente sulla macchina**, 26.
+- **Scelta dell'attacco al carrello: quattro bulloni M3 passanti con dado, non una clip.** Il motivo che decide non è la resistenza istantanea ma il tempo: il **PETG scorre a freddo**, quindi il precarico elastico di una clip cala da solo in qualche settimana e il cedimento non si annuncia. Più il verso degli strati, che su un braccio di clip lavorano a sbucciatura. L'utente sta disegnando la staffa.
+- **Specifica della staffa scritta in `misure/cavi-box-e-alloggiamenti.md`:** rondelle sotto testa e dado (senza, la testa affonda nel PETG e il serraggio se ne va — lo stesso difetto della clip rientrato dalla finestra), fori a rettangolo e **spaziati lungo la direzione del tiro** per ridurre il sollevamento del bordo lontano, appoggio di piano, accesso alle chiavi dopo il montaggio, asola per la fascetta sulla staffa, perno sfilabile sull'ultima maglia. Più le tre regole dei capi: fermacavo a **tutti e due** gli estremi, attacchi alla stessa quota e paralleli, cavo lento dentro.
+- **La sezione «Catena portacavi stampata» del documento misure è stata marcata per quello che è:** dimensiona una catena **da progettare**, e i suoi numeri (passo 16, raggio 30, 17 maglie su X, ansa 72) **non valgono** per quella in opera.
+
+**Errori miei, due:**
+
+1. **Ho dato una formula senza il suo presupposto.** «L'estremo fisso si mette a metà corsa» è scritto così anche nel documento misure, senza dire che vale solo con una corsia dedicata. Applicata a una catena che corre nella stessa corsia del carrello, è un'istruzione per costruire un muro. L'utente l'ha visto in un secondo guardando la macchina, io non l'ho visto leggendo il mio stesso documento — **la correzione ora è scritta accanto alla formula**, perché una formula senza il suo campo di validità è una trappola per chi la rilegge, me compreso.
+2. **Ho dichiarato uno scarto di 2× con un'aritmetica che non avevo fatto fino in fondo.** Avevo confrontato 30 maglie con la corsa (253) invece che con la distanza vera dall'ancoraggio (~400 con il tratto morto). Il «doppio del necessario» era un fattore 1,2.
+
+**Una voce mancante, segnalata e non sanata:** il lavoro sulle catene del **2026-11-25** (analisi del 3MF, geometria, i 35,8 mm sopra la rotaia che impediscono alla catena Y di stare lì sopra) non ha mai avuto una voce nello Storico — le correzioni sono finite solo in `misure/cavi-box-e-alloggiamenti.md`, datate 2026-11-26. Lo registro qui invece di retrodatare una voce.
+
+**Decisioni prese:**
+
+- **Contesto:** l'utente aveva stampato una catena e voleva metterla su entrambi gli assi; il documento ne proponeva una sull'asse Y e un cavo piatto sull'asse X, per tenere la massa giù dal carrello.
+- **Decisione:** **catena su tutti e due gli assi.** *Supera la decisione del 2026-10-27.*
+- **Alternative scartate:** il **cavo piatto sulla trave** — scartato dall'utente perché la catena stampata esiste, è provata e scorre bene, mentre il cavo piatto è un acquisto e un sistema di guida da inventare. La **mensola per l'ancoraggio a metà corsa** — scartata perché è una struttura nuova per risparmiare una dozzina di maglie.
+- **Da rivedere se:** la prova dello stesso disegno prima e dopo il montaggio mostra **passi persi** o un tracciato che non chiude. In quel caso il costo della massa sul carrello è reale e torna in gioco il cavo piatto, o una catena più leggera a sezione ridotta.
+
+- **Contesto:** l'attacco della catena sopra al carrello X, clip a scatto contro bulloni.
+- **Decisione:** **quattro bulloni M3 passanti con dado e rondelle.**
+- **Alternative scartate:** la **clip a scatto** — più comoda da montare e smontare, ma il precarico in PETG decade nel tempo e il cedimento è silenzioso fino alla stampa che si perde. **Due bulloni invece di quattro** — sufficienti contro il tiro, ma quattro a rettangolo sono l'unica disposizione che oppone qualcosa alla rotazione sotto un carico alternato.
+- **Da rivedere se:** il CAD mostra che quattro fori cadono su sedi di cuscinetto o sul supporto del servo, o che manca spessore attorno ai fori. In quel caso si va a due bulloni più un riscontro di forma contro la rotazione.
+
+**File consegnati/modificati:**
+
+- `misure/cavi-box-e-alloggiamenti.md` — nuova sezione «Aggiornato il 2026-11-28», e la vecchia proposta marcata come superata senza cancellarla
+- `documento-sessione-cnc-2d.md` — v132 → v133
+
+**Impatto su Vision/Pipeline:** **Step 8** — la decisione «catena su Y, cavo piatto su X» è sostituita da «catena su tutti e due gli assi», con la vecchia lasciata barrata accanto perché il motivo per cui era stata presa non è sparito; tre note nuove nella cronologia dello step. Lo stato resta **in corso**.
+
+---
 
 ### [2026-11-27 18:05] La scheda si riavvia, e il dominio era quello elettrico fin dall'inizio
 
