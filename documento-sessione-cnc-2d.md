@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 135
-**Ultimo aggiornamento:** 2026-11-28 15:50
+**Versione:** 136
+**Ultimo aggiornamento:** 2026-11-28 16:05
 
 ## Regole di co-editing
 
@@ -619,6 +619,8 @@ mano a mano che le misure arrivano):
 - [2026-11-27] **Il banco può morire invece di segnalare, e allora la mutazione risulta «non vista».** Rompendo il gestore della chiusura, l'eccezione usciva da `evaluate` e portava giù tutto il banco: nessuna riga KO stampata, quindi `rompi.py` concludeva che il controllo non guardava niente — mentre il difetto c'era eccome. Adesso l'errore si cattura. È una trappola generale del metodo, non di questo controllo.
 - [2026-11-27] **Due guardie che si mascherano a vicenda non si possono rompere una per volta.** La guardia `zitto` in `manda()` e quella in `battito()` difendono la stessa cosa: tolta una sola, il comportamento osservabile non cambia. Risolto con `piu`, l'arnese di `rompi.py` per le difese doppie.
 - [2026-11-27] **Il campo per i comandi liberi esiste, in fondo alla tab Log.** Detto all'utente che non c'era, cercandolo nella tab Manuale. C'è, e serve per i comandi di diagnosi (`$#`, `G10 L20 P1`).
+
+- [2026-11-28] **LA RIPRESA DI UNA STAMPA CADUTA**, pagina v151. `js/ripresa.js` rilegge il programma tenendo lo stato modale e restituisce da che riga ripartire più il **preambolo** che ridichiara G, X, Y, Z e F — necessario perché il G-code è modale per scelta (`gcode.js` emette solo quello che cambia, per stare nella flash) e una riga come `Y50` da sola non sa dove sta la X. Si torna all'**inizio del tratto** interrotto: a metà la punta lascia un segno, dall'inizio ripassa su una linea già tracciata. Due popup prima di ripartire: azzeramento ai blocchi (dopo un riavvio il `G92` non c'è più) e conferma che il foglio non si è mosso. Corretto per strada un difetto vecchio: **una caduta lasciava `azzerata` a vero**, col DRO che mostrava le coordinate di un'origine inesistente. `tools/prova-ripresa.js`, 20 controlli, di cui quello centrale esegue il programma ripreso contro l'originale provando a cadere su **ogni** riga. **Limite noto:** l'istantanea vive in memoria e un ricaricamento della pagina la porta via.
 
 ### Step 5 — Struttura meccanica
 
@@ -1324,7 +1326,7 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 
 ---
 
-### [2026-11-28 14:28] (meccanica) La catena va anche sull'asse X, e la formula che avevo in mano presupponeva una macchina diversa
+### [2026-11-28 14:28] (meccanica) La catena va anche sull'asse X, e la stampa caduta non si butta più via
 
 **Riepilogo:** l'utente ha stampato, montato e **accorciato sulla macchina** la catena portacavi presa da MakerWorld — **24 maglie centrali + 2 di estremità**, quattro in meno della sua prima stima — e ha deciso di usarla **anche sull'asse X**, archiviando la proposta del cavo piatto; nel discutere la lunghezza ho applicato la formula `corsa/2 + π·R` senza accorgermi che presuppone una **corsia dedicata** per la catena, che questa macchina non ha, e l'utente mi ha corretto con l'osservazione più semplice possibile: a metà corsa l'ancoraggio **blocca il carrello**.
 
@@ -1349,6 +1351,11 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - **Alternative scartate:** il **cavo piatto sulla trave** — scartato dall'utente perché la catena stampata esiste, è provata e scorre bene, mentre il cavo piatto è un acquisto e un sistema di guida da inventare. La **mensola per l'ancoraggio a metà corsa** — scartata perché è una struttura nuova per risparmiare una dozzina di maglie.
 - **Da rivedere se:** la prova dello stesso disegno prima e dopo il montaggio mostra **passi persi** o un tracciato che non chiude. In quel caso il costo della massa sul carrello è reale e torna in gioco il cavo piatto, o una catena più leggera a sezione ridotta.
 
+- **Contesto:** una stampa che cade a tre quarti. Fino a oggi il programma si buttava via.
+- **Decisione:** **si riparte dall'inizio del tratto interrotto**, con un preambolo che ridichiara lo stato modale per intero, e due popup prima (azzeramento ai blocchi, conferma del foglio).
+- **Alternative scartate:** **ripartire dal punto esatto** — meno righe da rifare, ma la punta si appoggia ferma e lascia un segno visibile nel punto di giunzione. **Rigenerare un programma nuovo con solo la parte che manca** — avrebbe richiesto di tenere in vita il disegno e i fogli come erano al momento della stampa, cioè di impedire all'utente di toccare l'editor fino alla ripresa; l'istantanea delle righe già generate non dipende da niente che possa cambiare sotto. **Scrivere l'istantanea su disco** per sopravvivere a un ricaricamento della pagina — non fatto: la pagina non si ricarica da sola, e il caso per cui la funzione esiste è il riavvio della scheda, che la memoria della pagina se lo passa senza accorgersene.
+- **Da rivedere se:** capita di perdere una ripresa per un ricaricamento della pagina. Allora l'istantanea va in `localStorage`.
+
 - **Contesto:** l'attacco della catena sopra al carrello X, clip a scatto contro bulloni.
 - **Decisione:** **quattro bulloni M3 passanti con dado e rondelle.**
 - **Alternative scartate:** la **clip a scatto** — più comoda da montare e smontare, ma il precarico in PETG decade nel tempo e il cedimento è silenzioso fino alla stampa che si perde. **Due bulloni invece di quattro** — sufficienti contro il tiro, ma quattro a rettangolo sono l'unica disposizione che oppone qualcosa alla rotazione sotto un carico alternato.
@@ -1356,8 +1363,44 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 
 **Aggiunto alle 15:10 — la pesata, e una mia esagerazione ritirata.** L'utente pesa la catena: **172 g** per 25 pezzi. Il conto che ne segue smonta il timore con cui avevo aperto la giornata. Al motore non arrivano 172 g ma la **massa equivalente**, ~85 g nel caso peggiore, perché il ramo fisso sta fermo e l'ansa trasla a metà velocità: accelerarli a 200 mm/s² costa **0,017 N su 4,42 disponibili**, lo 0,4%. «Massa nel posto peggiore della macchina» descriveva una preoccupazione, non questi numeri, e come criterio di scelta era già stato archiviato il 2026-09-27 («il tetto di massa mobile non è più un vincolo di progetto»): l'avevo rimesso in campo senza riaprire il bilancio che lo aveva chiuso. **Il costo vero, se c'è, è un altro:** il tiro orizzontale dell'ansa appesa, che non dipende dall'accelerazione e **varia lungo la corsa** — sintomo atteso, un disegno leggermente diverso da un lato e dall'altro, non un passo perso secco. Conseguenza pratica sul CAD in corso: **la staffa non va alleggerita.**
 
+**Aggiunto alle 16:05 — la ripresa di una stampa caduta.** Scritta, collaudata e consegnata (pagina v151). È il lavoro deciso il 27 novembre e rimasto in sospeso.
+
+**Il nodo non era ricordarsi il numero di riga**, e averlo capito prima di scrivere ha deciso tutto il progetto. Il nostro G-code è **modale per scelta**: `gcode.js` emette solo quello che cambia, per stare nella flash dell'ESP32. Una riga del disegno può essere `Y50`, che significa «e la X resta dov'era» — e dov'era lo sanno le seicento righe precedenti. Ripartire da una riga qualsiasi senza ricostruire quel contesto **disegna a qualche centimetro di distanza senza segnalare niente**: nessun errore, nessun allarme, solo un foglio sbagliato. È il difetto peggiore che questa funzione potesse avere, perché somiglia a una funzione che va.
+
+**Come è fatta.** `js/ripresa.js` (nuovo, puro, collaudabile da solo) rilegge il programma dall'inizio tenendo lo stato modale **con la stessa aritmetica con cui il generatore decide cosa omettere, letta al contrario**, e restituisce due cose: da che riga ripartire, e il **preambolo** che ridichiara G, X, Y, Z e F per intero. Tre scelte dentro:
+
+- **si torna all'inizio del tratto interrotto, non al punto esatto.** A metà la punta si appoggia ferma e lascia un segno; dall'inizio ripassa su una linea già tracciata e non si vede. Si ridisegna qualche centimetro per non avere un punto nero.
+- **dopo un cambio penna lo stato modale si azzera**, esattamente come fa il generatore quando scrive il segno — perché lì il Sender ha portato la testina al punto home, e la macchina non è più dove il programma la credeva.
+- **la punta è su o giù si deduce dal VERSO del cambiamento di Z**, non dal valore: così non serve sapere quanto valgono alzata e appoggio, che cambiano da un foglio all'altro quando le carte sono diverse.
+
+**Due passi a popup prima di ripartire**, nella forma che l'utente aveva descritto: rifare l'azzeramento ai blocchi, e confermare che il foglio non si è mosso. Il secondo non si può dedurre da niente — non esiste in macchina nulla che veda un foglio di carta. Il passo 2 dice anche **quale penna deve essere montata** e di **non toccarla**: la quota di appoggio è quella con cui è stata stretta, e rimontarla la sposta.
+
+**Bug trovato e corretto per strada: l'interfaccia mentiva sull'azzeramento.**
+
+**Sintomo:** dopo una caduta `azzerata` restava vera e il DRO continuava a mostrare coordinate, come se l'origine fosse ancora buona. L'utente se n'era accorto da solo il 26 novembre («i dati della posizione erano azzerati»), ma guardando i numeri — non perché la pagina glielo dicesse.
+**Causa:** `azzerata` veniva spento solo da `$MD`. La chiusura del socket non lo toccava.
+**Fix applicato:** si spegne a **ogni** chiusura inattesa, con il motivo nel registro. Anche quando è caduta solo la rete e la scheda non si è mossa: dal browser i due casi non si distinguono — il codice 1006 non dice se FluidNC è vivo — e il conto è asimmetrico, un «azzerata» sbagliato costa un foglio e forse una botta contro il telaio, un azzeramento rifatto per niente costa venti secondi su una battuta fisica. Verificato dal banco su un socket finto.
+
+**Il collaudo, e il controllo che vale per tutti gli altri.** `tools/prova-ripresa.js`, 20 controlli. Quello centrale non guarda il preambolo: **esegue** il programma ripreso contro l'originale e confronta lo stato della macchina riga per riga, **provando a cadere su ognuna delle 19 righe** invece che in un punto scelto bene. Un preambolo plausibile ma sbagliato lo fa cadere. Gli altri guardano che la ripresa mandi **esattamente** il preambolo più la coda — l'attesa è scritta a mano, perché ricavarla dalle stesse funzioni che si stanno provando significherebbe concordare anche quando tutte e due sbagliano.
+
+**Due controlli guardavano il punto sbagliato, e l'hanno detto le mutazioni:**
+
+1. quello sul cambio penna provava una caduta **una riga troppo avanti**, dove il programma ha già ridichiarato la posizione da sé: il difetto restava coperto proprio dalla riga che doveva scoprirlo;
+2. quello sulla stampa nuova che cancella l'istantanea girava **dopo una ripresa già avvenuta**, quando di istantanea non ce n'era più nessuna: diceva «è sparita» anche su un codice che non la cancellava mai. Rifatto facendo cadere una seconda stampa apposta.
+
+Senza `rompi.py` sarebbero passati tutti e due.
+
+**Un limite noto, scritto perché non si scopra per caso:** l'istantanea vive **in memoria**. Un riavvio della scheda la lascia intatta — ed è il caso per cui esiste — ma un ricaricamento della **pagina** la porta via. E la stima del tempo che manca dopo una ripresa è stata corretta (si misura il ritmo da quando si riparte, non dalla prima riga del programma) ma **non ha un controllo nel banco**: servirebbe una soglia di tempo, e una soglia di millisecondi su una macchina qualunque è un controllo che un giorno fallisce da solo.
+
 **File consegnati/modificati:**
 
+- `webui/js/ripresa.js` — **nuovo**: il calcolo del punto di ripresa e del preambolo
+- `webui/tools/prova-ripresa.js` — **nuovo**: 20 controlli
+- `webui/js/sender.js` — l'istantanea della caduta, `riparti()`, la decodifica delle sentinelle in un posto solo, la stima del rimanente corretta
+- `webui/js/popup.js` — la procedura di ripresa a due passi
+- `webui/js/api.js` — l'azzeramento che non sopravvive a una caduta
+- `webui/js/app.js`, `webui/index.html` — il pulsante «Riprendi questa stampa» con il conto delle righe e la penna da montare
+- `webui/tools/rompi.py` — 385 → **398** mutazioni
 - `misure/cavi-box-e-alloggiamenti.md` — nuova sezione «Aggiornato il 2026-11-28», e la vecchia proposta marcata come superata senza cancellarla
 - `documento-sessione-cnc-2d.md` — v132 → v133
 
