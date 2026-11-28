@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 137
-**Ultimo aggiornamento:** 2026-11-28 17:40
+**Versione:** 138
+**Ultimo aggiornamento:** 2026-11-28 18:30
 
 ## Regole di co-editing
 
@@ -620,6 +620,7 @@ mano a mano che le misure arrivano):
 - [2026-11-27] **Due guardie che si mascherano a vicenda non si possono rompere una per volta.** La guardia `zitto` in `manda()` e quella in `battito()` difendono la stessa cosa: tolta una sola, il comportamento osservabile non cambia. Risolto con `piu`, l'arnese di `rompi.py` per le difese doppie.
 - [2026-11-27] **Il campo per i comandi liberi esiste, in fondo alla tab Log.** Detto all'utente che non c'era, cercandolo nella tab Manuale. C'è, e serve per i comandi di diagnosi (`$#`, `G10 L20 P1`).
 
+- [2026-11-28] **Bug: la tab dell'ultima stampa non si poteva chiudere.** La × si accendeva e non faceva niente, perché `chiudi()` rifiutava `t === corrente` e `corrente` non si azzera a stampa finita. La condizione giusta è `viva()`. Chiudere una tab ancora riprendibile butta l'istantanea, e lo chiede prima. Segnalato dall'utente; il banco guardava solo che il pulsante fosse spento, e una mutazione NON VISTA l'ha detto. Pagina v153, 407 mutazioni.
 - [2026-11-28] **Bug vecchio, trovato provando la ripresa sulla strada vera: «Interrompi» finiva in «Interrotta da un errore».** `interrompi()` mette lo stato a «fermata» e poi `Api.svuota()` rifiuta la trentina di righe in coda; quei rifiuti arrivavano a `fallita()`. **Invisibile in modalità finta**, dove la coda di Api è sempre vuota — un banco che diceva la verità su una strada che la macchina non percorre. Corretto, e provato su un WebSocket finto che risponde con 40 ms di ritardo.
 - [2026-11-28] **La ripresa vale anche dopo un'interruzione volontaria**, con **un passo invece di due**: l'origine è intatta perché `interrompi()` non manda nessun reset. Il passo si salta guardando se l'azzeramento c'è **adesso**, non se la fermata era volontaria. I pulsanti stanno **nella tab della stampa**, non nella colonna dei controlli, e la ripresa **continua nella stessa tab** grazie a un numero di lavoro che la ripresa non fa crescere. Pagina v152, 26 controlli, 403 mutazioni.
 - [2026-11-28] **LA RIPRESA DI UNA STAMPA CADUTA**, pagina v151. `js/ripresa.js` rilegge il programma tenendo lo stato modale e restituisce da che riga ripartire più il **preambolo** che ridichiara G, X, Y, Z e F — necessario perché il G-code è modale per scelta (`gcode.js` emette solo quello che cambia, per stare nella flash) e una riga come `Y50` da sola non sa dove sta la X. Si torna all'**inizio del tratto** interrotto: a metà la punta lascia un segno, dall'inizio ripassa su una linea già tracciata. Due popup prima di ripartire: azzeramento ai blocchi (dopo un riavvio il `G92` non c'è più) e conferma che il foglio non si è mosso. Corretto per strada un difetto vecchio: **una caduta lasciava `azzerata` a vero**, col DRO che mostrava le coordinate di un'origine inesistente. `tools/prova-ripresa.js`, 20 controlli, di cui quello centrale esegue il programma ripreso contro l'originale provando a cadere su **ogni** riga. **Limite noto:** l'istantanea vive in memoria e un ricaricamento della pagina la porta via.
@@ -1408,6 +1409,20 @@ Senza `rompi.py` sarebbero passati tutti e due.
 
 **E la ripresa continua nella stessa tab** invece di aprirne una seconda. È servito un **numero di lavoro** nel Sender, che cresce quando parte una stampa nuova e resta fermo quando una riprende: da fuori le due cose si somigliano — tutte e due arrivano a «invio» con un programma e un avanzamento — e senza quel numero la ripresa lasciava la prima tab congelata al 42% col pulsante «Riprendi» ancora acceso, cioè due racconti di una storia sola.
 
+**Aggiunto alle 18:30 — un pulsante che si accendeva e non faceva niente.** Pagina **v153**. Segnalato dall'utente.
+
+**Bug: la tab dell'ultima stampa non si poteva chiudere.**
+
+**Sintomo:** a stampa finita, interrotta o fermata, la × si accendeva e il suggerimento diventava «Chiudi il racconto di questa stampa» — e premendola non succedeva niente. Per tutte le tab tranne l'ultima funzionava.
+**Causa:** `chiudi()` rifiutava `t === corrente`, e **`corrente` non si azzera quando una stampa finisce**: resta la stampa del Sender finché non ne parte un'altra, cosa giusta per tutto il resto. Quindi l'ultima tab era permanentemente protetta. Il banco non lo vedeva perché il suo controllo chiudeva `stampa-1`, che corrente non è.
+**Fix applicato:** la condizione giusta non è «è la corrente», è «sta ancora stampando» — `viva()`, che è la domanda che quel `return` voleva fare. Chiusa la tab, `corrente` si azzera, così non resta a puntare un pannello che non esiste più.
+
+**E una conseguenza da gestire:** se quella stampa era ancora riprendibile, chiuderne la tab vuol dire **rinunciare** — l'istantanea vive nel Sender, ma senza la tab non resta nessun posto da cui farla ripartire. Tre cose, in ordine di quando servono: il suggerimento della × lo dice **prima**, un `window.confirm` lo chiede **al momento**, e l'istantanea si **butta** invece di restare orfana.
+
+**Il controllo che c'era guardava solo che il pulsante fosse spento**, quindi non vedeva togliere il guardiano dentro alla funzione — e `chiudi()` ha altri chiamanti, la potatura per dirne uno. Scoperto da una mutazione risultata NON VISTA; adesso il banco chiama `Stampe.chiudi()` anche direttamente.
+
+**Un pulsante che si accende e non fa niente è peggio di uno spento**, perché spento almeno dice la verità. Vale la pena ricordarlo: il difetto era visibile a occhio da settimane e nessuno dei venti banchi lo prendeva.
+
 **File consegnati/modificati:**
 
 - `webui/js/ripresa.js` — **nuovo**: il calcolo del punto di ripresa e del preambolo
@@ -1418,7 +1433,8 @@ Senza `rompi.py` sarebbero passati tutti e due.
 - `webui/js/app.js`, `webui/index.html` — il pulsante «Riprendi questa stampa» con il conto delle righe e la penna da montare
 - `webui/js/stampe.js` — il riquadro della ripresa dentro la tab, e la ripresa che continua nella stessa tab
 - `webui/css/components.css` — `.st-ripresa`
-- `webui/tools/rompi.py` — 385 → **403** mutazioni
+- `webui/tools/prova-stampe.js` — la chiusura dell'ultima tab, e `chiudi()` chiamata direttamente
+- `webui/tools/rompi.py` — 385 → **407** mutazioni
 - `misure/cavi-box-e-alloggiamenti.md` — nuova sezione «Aggiornato il 2026-11-28», e la vecchia proposta marcata come superata senza cancellarla
 - `documento-sessione-cnc-2d.md` — v132 → v133
 
