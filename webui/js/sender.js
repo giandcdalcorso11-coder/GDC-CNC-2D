@@ -145,6 +145,15 @@ var Sender = (function () {
      direbbe che manca un istante. */
   var fatteT0 = 0;
 
+  /* IL NUMERO DEL LAVORO. Cresce quando parte una stampa NUOVA e resta fermo
+     quando una stampa riprende, ed è l'unico modo per chi guarda da fuori di
+     distinguere le due cose: tutte e due passano da «invio», tutte e due
+     hanno un programma e un avanzamento. Lo usa la tab della stampa, che
+     altrimenti aprirebbe una seconda scheda per lo stesso disegno — con il
+     percorso già mezzo tracciato e l'originale congelato a metà, cioè due
+     racconti di una storia sola. */
+  var lavoro = 0;
+
   /* Via i commenti e le righe vuote. Non è cosmesi: ogni riga mandata è un
      giro di andata e ritorno e un `ok` da aspettare, e l'intestazione dei
      nostri file è lunga venti righe di spiegazioni che alla macchina non
@@ -218,6 +227,7 @@ var Sender = (function () {
       Log.add('err', 'Il programma non contiene nessun comando.');
       return false;
     }
+    lavoro++;
     i = 0; fatte = 0; fatteT0 = 0; t0 = Date.now(); penna = null; foglio = null;
     /* Una stampa nuova chiude il discorso su quella caduta prima: il
        pulsante «Riprendi» non deve sopravvivere al lavoro successivo,
@@ -325,7 +335,20 @@ var Sender = (function () {
      dopo un errore di sintassi o di stato vuol dire disegnare qualcosa di
      diverso da quello che si voleva, il che è peggio che fermarsi. */
   function fallita(err) {
-    if (stato === 'fermo' || stato === 'errore') return;  // già interrotta
+    /* UNA STAMPA GIÀ CONCLUSA NON PUÒ FALLIRE DI NUOVO, e fino al 2026-11-28
+       poteva. `interrompi()` mette lo stato a «fermata» e poi chiama
+       `Api.svuota()`, che rifiuta le righe ancora in coda — una trentina —
+       e quei rifiuti arrivano qui. Il risultato, sulla macchina vera: si
+       premeva Interrompi, il pannello diceva «Fermata a 43%, l'origine resta
+       valida» per un istante, e subito dopo «Interrotta da un errore alla
+       riga 1». In modalità finta non si vedeva, perché lì `sendMuto`
+       risponde subito e la coda è sempre vuota: è il caso in cui il banco
+       diceva la verità su una strada che la macchina non percorre.
+       «fine» NON è nell'elenco, ed era la tentazione: lì la chiusura
+       avviene solo quando la coda di Api è vuota, quindi un rifiuto dopo
+       non può arrivare dalla stampa. Se arrivasse lo stesso sarebbe una
+       cosa da dire, non da nascondere. */
+    if (stato === 'fermo' || stato === 'errore' || stato === 'fermata') return;
     stato = 'errore';
     if (attesaIdle) { clearTimeout(attesaIdle); attesaIdle = null; }
     consegnato = false;
@@ -354,7 +377,7 @@ var Sender = (function () {
      macchina risponde, quindi può stare una o due righe avanti al vero. Non
      fa danno perché si torna comunque all'inizio del tratto, e una sentinella
      sta sempre a cavallo fra due tratti, mai dentro a uno. */
-  function salvaPerRipresa(err) {
+  function salvaPerRipresa(err, volontaria) {
     if (!window.Ripresa) return;
     var r = Ripresa.punto(righe, fatte);
     if (!r.ok) {
@@ -368,7 +391,14 @@ var Sender = (function () {
       nome: nome,
       contatto: altezzaUsata,
       quando: Date.now(),
-      motivo: err && err.message ? err.message : 'motivo non riportato',
+      motivo: err && err.message ? err.message : 'fermata da te',
+      /* SE L'HAI FERMATA TU, L'ORIGINE È ANCORA BUONA. `interrompi()` non
+         manda nessun reset: smette di alimentare e accoda alzata e ritorno
+         a casa, quindi il `G92` preso sui blocchi è intatto. È la differenza
+         che fa risparmiare un passo alla ripresa — e che non si può dare per
+         scontata se nel frattempo il collegamento è caduto davvero, perché
+         allora `azzerata` si spegne e il passo torna. */
+      volontaria: !!volontaria,
       fermata: fatte,
       totale: righe.length,
       indice: r.indice,
@@ -377,13 +407,18 @@ var Sender = (function () {
       penna: q.penna,
       foglio: q.foglio
     };
-    Log.add('msg', 'Questa stampa si può riprendere: resterebbero ' +
+    Log.add('msg', (volontaria ? 'L\'hai fermata tu, e si può riprendere: resterebbero '
+                               : 'Questa stampa si può riprendere: resterebbero ') +
                    (righe.length - r.indice) + ' righe su ' + righe.length +
                    ', e si rifarebbe il tratto interrotto' +
                    (r.rifatte ? ' (' + r.rifatte + ' righe già disegnate, ' +
                                 'che la punta ripassa senza lasciare segno)' : '') +
-                   '. Prima però va rifatto l\'azzeramento ai blocchi: ' +
-                   'se la scheda si è riavviata, lo zero di prima non c\'è più.');
+                   (volontaria
+                     ? '. L\'origine resta valida: basta confermare che il ' +
+                       'foglio non si è mosso.'
+                     : '. Prima però va rifatto l\'azzeramento ai blocchi: ' +
+                       'se la scheda si è riavviata, lo zero di prima non ' +
+                       'c\'è più.'));
   }
 
   /* LA RIPRESA VERA. Arriva qui dalla procedura di popup.js, cioè DOPO che
@@ -533,6 +568,7 @@ var Sender = (function () {
                    'vengono disegnate lo stesso — qualche millimetro — poi ' +
                    'la penna si alza e torna al punto home. L\'origine resta ' +
                    'valida: non serve rifare l\'azzeramento.');
+    salvaPerRipresa(null, true);
     aggiorna();
     finisci();
   }
@@ -604,6 +640,7 @@ var Sender = (function () {
       fatte: fatte,
       totale: righe.length,
       percento: percento(),
+      lavoro: lavoro,
       rimanente: rimanente(),
       penna: penna,
       foglio: foglio,
@@ -612,6 +649,7 @@ var Sender = (function () {
          programma, e farla viaggiare in State vorrebbe dire copiare
          settemila righe a ogni respiro dell'interfaccia. */
       ripresa: caduta ? { nome: caduta.nome, indice: caduta.indice,
+                          volontaria: caduta.volontaria,
                           totale: caduta.totale, rifatte: caduta.rifatte,
                           restano: caduta.totale - caduta.indice,
                           penna: caduta.penna, foglio: caduta.foglio,

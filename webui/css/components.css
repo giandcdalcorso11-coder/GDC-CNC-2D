@@ -2474,6 +2474,20 @@ button.tinta:hover { box-shadow: 0 0 0 2px var(--accent); }
 }
 .st-barra-dentro { height: 100%; width: 0; background: var(--accent); }
 .st-dati { margin: 0; }
+
+/* IL RIQUADRO DELLA RIPRESA. Si fa notare — bordo d'accento e sfondo
+   sollevato — perché compare solo quando c'è davvero qualcosa da riprendere,
+   e in quel momento è la cosa che si sta cercando. */
+.st-ripresa {
+  border: 1px solid var(--accent-dim);
+  border-radius: 6px;
+  background: var(--bg-raised);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.st-ripresa p { margin: 0; font-size: 12px; line-height: 1.5; }
 .st-sez {
   font-size: 10px;
   letter-spacing: .06em;

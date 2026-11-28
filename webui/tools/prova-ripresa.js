@@ -216,8 +216,10 @@ const PROG = [
       stato: Sender.stato(),
       c: c ? { indice: c.indice, totale: c.totale, rifatte: c.rifatte,
                pre: c.preambolo.length } : null,
-      riga: !document.getElementById('ripresa-riga').hidden,
-      nota: document.getElementById('ripresa-nota').textContent,
+      riga: [...document.querySelectorAll('[id^="ripresa-"]')]
+              .filter((e) => !e.hidden).length,
+      nota: [...document.querySelectorAll('[id^="ripnota-"]')]
+              .map((e) => e.textContent).join(''),
       azzerata: State.data.azzerata
     };
   });
@@ -226,8 +228,8 @@ const PROG = [
      r.stato === 'errore' && r.c !== null,
      r.stato + (r.c ? ', riparte da ' + r.c.indice + ' di ' + r.c.totale : ''));
 
-  ok('il pulsante «Riprendi questa stampa» compare con il conto delle righe',
-     r.riga === true && /restano \d+ righe/.test(r.nota), r.nota);
+  ok('il pulsante compare nella tab della stampa, e in una sola',
+     r.riga === 1 && /restano \d+ righe/.test(r.nota), r.riga + ' riquadri: ' + r.nota);
 
   /* L'azzeramento perso si prova piu' sotto, su una pagina con un socket
      finto: in modalita' finta il socket non esiste e `onclose` non c'e'
@@ -267,6 +269,7 @@ const PROG = [
   r = await page.evaluate(() => document.getElementById('modal-ok').disabled);
   ok('spuntata la conferma, il pulsante si accende', r === false);
 
+  const tabPrima = await page.evaluate(() => Stampe.aperte().length);
   const atteso = await page.evaluate(() => {
     /* Si segna dove finisce quello che e' stato mandato FINORA, cosi' dopo
        si guarda solo quello che manda la ripresa. Contare dall'inizio
@@ -282,7 +285,8 @@ const PROG = [
     stato: Sender.stato(),
     stampa: State.data.stampa,
     resta: !!Sender.riprendibile(),
-    riga: !document.getElementById('ripresa-riga').hidden,
+    riga: [...document.querySelectorAll('[id^="ripresa-"]')]
+            .filter((e) => !e.hidden).length,
     cmd: window.__cmd.slice(),
     inviate: window.__inviate.slice(),
     segno: window.__segno
@@ -306,7 +310,11 @@ const PROG = [
      mandati.length + ' righe: ' + mandati.join(' | '));
 
   ok('ripreso, non c\'e\' piu\' niente da riprendere e il pulsante sparisce',
-     r.resta === false && r.riga === false);
+     r.resta === false && r.riga === 0, r.riga + ' riquadri visibili');
+
+  const tabDopo = await page.evaluate(() => Stampe.aperte().length);
+  ok('la ripresa continua nella stessa tab, non ne apre una seconda',
+     tabDopo === tabPrima, tabPrima + ' prima, ' + tabDopo + ' dopo');
 
   /* Il preambolo deve essere PASSATO alla macchina, non solo calcolato: è la
      differenza fra una ripresa giusta e una ripresa che disegna altrove. */
@@ -382,6 +390,113 @@ const PROG = [
   ok('il collegamento che cade spegne l\'azzeramento e lo dice',
      r.azzerata === false && r.detto > 0 && !r.esploso,
      'azzerata ' + r.azzerata + ', righe che lo dicono ' + r.detto + ' ' + r.esploso);
+
+  /* ============ 18-21. l'INTERRUZIONE VOLONTARIA, sulla strada vera =======
+   *
+   * Questa parte NON si può provare in modalità finta, ed è il motivo per
+   * cui ha una pagina sua. In finta `sendMuto` risponde subito e la coda di
+   * Api è sempre vuota, quindi `Api.svuota()` non rifiuta niente: la strada
+   * che la macchina vera percorre — una trentina di righe in coda che
+   * vengono buttate, e i loro rifiuti che tornano indietro — lì non esiste.
+   * È esattamente il caso in cui un banco può dire la verità su qualcosa che
+   * sulla macchina va in un altro modo, e infatti ci era sfuggito: fino al
+   * 2026-11-28 premere «Interrompi» finiva in «Interrotta da un errore alla
+   * riga 1», perché quei rifiuti arrivavano a `fallita()`. */
+  const p3 = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+  await p3.addInitScript(() => {
+    window.WebSocket = function () {
+      window.__ws = this;
+      this.readyState = 1;
+      const me = this;
+      this.close = function () {};
+      this.send = function (d) {
+        const t = String(d);
+        /* I caratteri real-time (`?`, `!`, `~`) non sono righe e non vanno
+           confermati: un «ok» di troppo sfaserebbe tutta la fila. */
+        if (t.length <= 1) {
+          if (t === '?') setTimeout(() => me.onmessage &&
+            me.onmessage({ data: '<Run|MPos:0.000,0.000,0.000|FS:0,0>\n' }), 5);
+          return;
+        }
+        /* La risposta tarda quaranta millisecondi, come una macchina che
+           lavora: è quel ritardo che fa esistere una coda da buttare. */
+        setTimeout(() => me.onmessage && me.onmessage({ data: 'ok\n' }), 40);
+      };
+      setTimeout(function () { if (me.onopen) me.onopen(); }, 10);
+    };
+    window.WebSocket.prototype = {};
+  });
+  await p3.goto(PAGINA);
+  await p3.waitForTimeout(300);
+
+  r = await p3.evaluate(async () => {
+    const aspetta = (ms) => new Promise((x) => setTimeout(x, ms));
+    State.set('mock', false);
+    Api.connect();
+    await aspetta(250);
+    State.set('azzerata', true);
+    State.data.altezzaContatto = -21;
+    const righe = ['G21', 'G90', 'G0 Z-18'];
+    for (let k = 0; k < 400; k++) {
+      righe.push('G0 X' + k + ' Y' + k + ' F3000');
+      righe.push('G1 Z-21 F1000');
+      righe.push('G1 X' + (k + 5) + ' Y' + (k + 5) + ' F800');
+      righe.push('G0 Z-18');
+    }
+    Sender.avvia(righe.join('\n'), 'stampa da fermare');
+    await aspetta(900);
+    const prima = { stato: Sender.stato(), coda: Api.inCoda() };
+    Sender.interrompi();
+    await aspetta(400);
+    const c = Sender.riprendibile();
+    return {
+      prima: prima,
+      stato: Sender.stato(),
+      volontaria: c ? c.volontaria : null,
+      indice: c ? c.indice : null,
+      nota: [...document.querySelectorAll('[id^="ripnota-"]')]
+              .map((e) => e.textContent).join('')
+    };
+  });
+
+  ok('al momento dell\'interruzione c\'era davvero una coda da buttare',
+     r.prima.stato === 'invio' && r.prima.coda > 0,
+     r.prima.stato + ', ' + r.prima.coda + ' righe in coda');
+
+  ok('«Interrompi» resta «fermata» e non diventa «errore»',
+     r.stato === 'fermata', r.stato);
+
+  ok('una stampa fermata da te si puo\' riprendere, e lo sa',
+     r.volontaria === true && r.indice > 0,
+     'volontaria ' + r.volontaria + ', riparte da ' + r.indice);
+
+  ok('la tab dice che l\'origine e\' ancora valida',
+     /origine \u00e8 ancora valida/.test(r.nota), r.nota);
+
+  await p3.evaluate(() => { Popup.ripresa(); });
+  await p3.waitForTimeout(150);
+  r = await p3.evaluate(() => ({
+    passo: document.getElementById('modal-passo').textContent,
+    titolo: document.getElementById('modal-titolo').textContent,
+    spunta: !!document.getElementById('pop-foglio-fermo')
+  }));
+  ok('fermata da te: un passo solo, e si chiede solo del foglio',
+     /di 1$/.test(r.passo.trim()) && r.spunta === true,
+     '«' + r.titolo + '», ' + r.passo);
+
+  /* Il passo dell'azzeramento si salta perche' l'origine c'e', non perche'
+     l'hai fermata tu: se dopo la fermata cade anche il collegamento, quella
+     origine non c'e' piu' e il passo deve tornare. Si guarda lo stato di
+     adesso, non l'intenzione di allora. */
+  r = await p3.evaluate(() => {
+    Popup.chiudi();
+    State.set('azzerata', false);
+    Popup.ripresa();
+    return { passo: document.getElementById('modal-passo').textContent,
+             titolo: document.getElementById('modal-titolo').textContent };
+  });
+  ok('fermata da te ma senza piu\' azzeramento: i passi tornano due',
+     /di 2$/.test(r.passo.trim()), '«' + r.titolo + '», ' + r.passo);
 
   await browser.close();
   console.log(guai ? '\n' + guai + ' controlli falliti.' : '\nTutto a posto.');

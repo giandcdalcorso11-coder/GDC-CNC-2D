@@ -566,17 +566,32 @@ var Popup = (function () {
   function passiRipresa() {
     var r = Sender.riprendibile();
     var quale = r && r.penna ? (r.penna.nome || r.penna.colore || '') : '';
-    return [
-      {
+    /* UN PASSO O DUE, e lo decide la macchina invece di una preferenza.
+       Se l'hai fermata tu, `interrompi()` non ha mandato nessun reset: il
+       `G92` preso sui blocchi è ancora quello, e chiedere di rifare
+       l'azzeramento sarebbe un gesto inutile — di quelli che insegnano a
+       premere avanti senza leggere. Ma vale solo finché l'azzeramento c'è
+       davvero: se dopo la fermata è caduto anche il collegamento, `azzerata`
+       si è spento e il passo torna. Si guarda lo stato di adesso, non
+       l'intenzione di allora. */
+    var saltaOrigine = !!(r && r.volontaria) && State.data.azzerata;
+    var passi = [];
+    if (!saltaOrigine) passi.push({
         nome: 'Rifai l\'azzeramento',
         sezioni: { posizione: true, homing: true, assi: true, penna: false },
         testo: function () {
           var pc = r && r.totale ? Math.round(r.indice * 100 / r.totale) : 0;
-          return 'La stampa è caduta al <b>' + pc + '%</b>. Per riprenderla ' +
-                 'la macchina deve ritrovare il suo zero: se la scheda si è ' +
-                 'riavviata — ed è quello che succede quando il collegamento ' +
-                 'cade di colpo — l\'origine di prima non esiste più, anche se ' +
-                 'i numeri sullo schermo sembravano ancora buoni.<br><br>' +
+          return (r && r.volontaria
+                   ? 'La stampa è ferma al <b>' + pc + '%</b>, fermata da te. ' +
+                     'L\'azzeramento però adesso non c\'è: dopo la fermata è ' +
+                     'caduto anche il collegamento, e se la scheda si è ' +
+                     'riavviata l\'origine di prima non esiste più.'
+                   : 'La stampa è caduta al <b>' + pc + '%</b>. Per riprenderla ' +
+                     'la macchina deve ritrovare il suo zero: se la scheda si è ' +
+                     'riavviata — ed è quello che succede quando il collegamento ' +
+                     'cade di colpo — l\'origine di prima non esiste più, anche se ' +
+                     'i numeri sullo schermo sembravano ancora buoni.') +
+                 '<br><br>' +
                  '<b>Non toccare il foglio e non toccare la penna.</b> ' +
                  'Libera i motori, appoggia i due carrelli ai blocchi <b>a mano ' +
                  'e senza forzarli</b>, poi premi «Origine completata». I ' +
@@ -590,8 +605,8 @@ var Popup = (function () {
         attesa: 'Finché non hai azzerato, la macchina non sa dove si trova.',
         etichetta: 'Origine completata',
         esci: function () { return true; }
-      },
-      {
+    });
+    passi.push({
         nome: 'Il foglio è ancora lì?',
         sezioni: { posizione: true, homing: false, assi: true, penna: false },
         testo: function () {
@@ -599,6 +614,12 @@ var Popup = (function () {
                   'quelle coordinate sono state scritte quando hai toccato ' +
                   'l\'angolo, e valgono ancora <b>se il foglio non si è ' +
                   'mosso</b>. Questo la macchina non lo può vedere. Lo vedi tu.';
+          if (r && r.volontaria) {
+            t += ' E se l\'hai fermata per cambiare il foglio, allora si è ' +
+                 'mosso: quello nuovo non è nello stesso punto a meno di un ' +
+                 'decimo, e la ripresa disegnerebbe sfalsata. In quel caso ' +
+                 'chiudi qui e rilancia la stampa da capo.';
+          }
           if (quale) {
             t += '<br><br>Controlla anche la penna: a quel punto del programma ' +
                  'deve essere montata la <b>' + esc(quale) + '</b>, ed è quella ' +
@@ -636,8 +657,8 @@ var Popup = (function () {
            perché non c'è nessun programma da rigenerare — ce n'è uno a metà
            che aspetta di ripartire. */
         esci: function () { return Sender.riparti(); }
-      }
-    ];
+    });
+    return passi;
   }
 
   function ripresa() {

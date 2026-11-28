@@ -295,6 +295,7 @@ var Stampe = (function () {
       stato: 'invio',
       fatte: 0,
       fine: null,
+      lavoro: State.data.stampa.lavoro,
       registro: []
     };
     t.pezzi = pezzi(t.perc);
@@ -333,6 +334,22 @@ var Stampe = (function () {
             '<span class="st-badge" id="badge-' + t.id + '">in corso</span>' +
           '</div>' +
           '<div class="st-barra"><div class="st-barra-dentro" id="barra-' + t.id + '"></div></div>' +
+          /* LA RIPRESA STA QUI, nella tab della stampa, e non nella colonna
+             dei controlli. Il motivo è che riprendere è una domanda su UNA
+             stampa — questa — e la colonna parla della macchina: un pulsante
+             lì dentro non direbbe quale disegno sta per ripartire. Qui sopra
+             c'è il percorso con la parte già fatta, che è esattamente quello
+             che si guarda per decidere.
+             Compare solo nella tab della stampa a cui si riferisce: le altre
+             raccontano stampe diverse, e un pulsante che riprende qualcos'altro
+             è il genere di cosa che si preme una volta sola. */
+          '<div class="st-ripresa" id="ripresa-' + t.id + '" hidden>' +
+            '<p id="ripnota-' + t.id + '"></p>' +
+            '<div class="btn-row">' +
+              '<button class="btn btn-primary" data-riprendi="' + t.id + '">Riprendi questa stampa</button>' +
+              '<button class="btn btn-ghost" data-scarta="' + t.id + '">Scarta</button>' +
+            '</div>' +
+          '</div>' +
           '<div class="readout st-dati" id="dati-' + t.id + '"></div>' +
           '<div class="st-sez">G-code</div>' +
           '<pre class="st-code" id="code-' + t.id + '"></pre>' +
@@ -341,6 +358,15 @@ var Stampe = (function () {
         '</aside>' +
       '</div>';
     document.body.appendChild(panel);
+
+    /* I due pulsanti si agganciano al pannello appena nato e non a un
+       ascoltatore globale: il pannello vive quanto la tab, quindi
+       l'ascoltatore se ne va con lei senza che nessuno se ne debba
+       ricordare. */
+    panel.addEventListener('click', function (e) {
+      if (e.target.closest('[data-riprendi]')) Popup.ripresa();
+      else if (e.target.closest('[data-scarta]')) Sender.scartaRipresa();
+    });
   }
 
   function chiudi(id) {
@@ -453,9 +479,37 @@ var Stampe = (function () {
       }
     }
 
+    riquadroRipresa(t);
     riquadroDati(t, pc);
     accendiFoglio(t);
     riquadroCodice(t);
+  }
+
+  /* IL RIQUADRO DELLA RIPRESA. Dice tre cose prima del pulsante, che sono
+     le tre che si guardano stando davanti alla macchina col foglio che
+     aspetta: quante righe restano, quale penna deve essere montata, e se
+     serve rifare l'azzeramento o basta confermare il foglio. Cercarle nel
+     registro in quel momento è il modo peggiore di trovarle. */
+  function riquadroRipresa(t) {
+    var box = document.getElementById('ripresa-' + t.id);
+    var nota = document.getElementById('ripnota-' + t.id);
+    if (!box || !nota) return;
+    var r = sua(t) ? State.data.stampa.ripresa : null;
+    box.hidden = !r;
+    if (!r) return;
+    var pc = r.totale ? Math.round(r.indice * 100 / r.totale) : 0;
+    var testo = (r.volontaria ? 'Fermata da te al ' : 'Caduta al ') + pc +
+                '%: restano ' + r.restano + ' righe di ' + r.totale + '.';
+    if (r.rifatte) testo += ' Si rifà il tratto interrotto, ' + r.rifatte +
+                            ' righe che la punta ripassa senza lasciare segno.';
+    if (r.penna) testo += ' Deve essere montata la penna ' +
+                          esc(nomePenna(r.penna)) + '.';
+    if (r.foglio && r.foglio.di > 1) testo += ' Foglio ' + r.foglio.n + ' di ' +
+                                              r.foglio.di + '.';
+    testo += r.volontaria && State.data.azzerata
+      ? ' L\'origine è ancora valida: basta confermare il foglio.'
+      : ' Prima va rifatto l\'azzeramento ai blocchi.';
+    nota.textContent = testo;
   }
 
   function durata(ms) {
@@ -583,10 +637,29 @@ var Stampe = (function () {
      un cambio penna passa per lo stesso stato, e sarebbe una tab nuova per
      la stessa stampa. Nasce quando si passa da «non sta stampando» a
      «sta stampando». */
+  /* UNA STAMPA NUOVA, NON UNA RIPRESA. Tutte e due arrivano a «invio» da
+     uno stato fermo, e dal di fuori si somigliano: quello che le distingue
+     è il numero di lavoro, che la ripresa non fa crescere. Senza questo
+     confronto una ripresa aprirebbe una seconda tab per lo stesso disegno,
+     lasciando la prima congelata al 42% — due racconti di una storia sola,
+     e il pulsante «Riprendi» rimasto acceso in quello vecchio. */
   function partita(prima, ora) {
-    return ora === 'invio' &&
-           (prima === 'fermo' || prima === 'fine' || prima === 'fermata' ||
-            prima === 'errore');
+    if (ora !== 'invio') return false;
+    if (prima !== 'fermo' && prima !== 'fine' && prima !== 'fermata' &&
+        prima !== 'errore') return false;
+    return !corrente || corrente.lavoro !== State.data.stampa.lavoro;
+  }
+
+  /* LA STESSA TAB CHE TORNA VIVA. Si disfa quello che la fine aveva fatto:
+     la × torna bloccata, la spia si spegne, e il momento della fine non c'è
+     più — se no la durata resterebbe quella di quando era caduta. */
+  function ripresa(t) {
+    t.fine = null;
+    var b = document.querySelector('[data-chiudi="' + t.id + '"]');
+    if (b) { b.disabled = true; b.title = 'Si chiude quando la stampa è finita'; }
+    var spia = document.getElementById('spia-' + t.id);
+    if (spia) spia.className = 'tab-spia';
+    vaiA(t.id);
   }
 
   function finita(s) {
@@ -607,6 +680,14 @@ var Stampe = (function () {
                        'percorso che avanza, il G-code riga per riga e tutto ' +
                        'quello che succede da adesso in poi.');
       }
+    }
+
+    /* La ripresa riaccende la tab di prima invece di aprirne una nuova. Si
+       riconosce da qui: lo stato torna a «invio» con lo stesso lavoro, e la
+       tab era già stata chiusa dalla fine. */
+    if (corrente && ora === 'invio' && corrente.fine &&
+        corrente.lavoro === State.data.stampa.lavoro) {
+      ripresa(corrente);
     }
 
     if (corrente) {
