@@ -364,6 +364,18 @@
           <button class="btn btn-ghost" id="btn-pause" disabled>Pausa</button>
           <button class="btn btn-danger" id="btn-abort" disabled>Interrompi</button>
         </div>
+
+        <!-- LA RIPRESA DI UNA STAMPA CADUTA. Resta nascosta finche' non c'e'
+             niente da riprendere, perche' un pulsante che quasi sempre non
+             si puo' premere e' un pulsante che non si legge piu'. Compare al
+             posto giusto -- sotto all'avanzamento, dove si e' appena letto
+             che la stampa e' caduta -- e se ne va appena si riprende o si
+             scarta. -->
+        <div class="btn-row" id="ripresa-riga" hidden>
+          <button class="btn btn-primary" id="btn-riprendi">Riprendi questa stampa</button>
+          <button class="btn btn-ghost" id="btn-scarta-ripresa">Scarta</button>
+        </div>
+        <p class="prog" id="ripresa-nota" hidden></p>
       </section>
 
     </aside>
@@ -1198,6 +1210,7 @@
 <script src="js/popup.js"></script>
 <script src="js/layout.js"></script>
 <script src="js/sorgenti.js"></script>
+<script src="js/ripresa.js"></script>
 <script src="js/sender.js"></script>
 <script src="js/telecomando.js"></script>
 <script src="js/jog.js"></script>

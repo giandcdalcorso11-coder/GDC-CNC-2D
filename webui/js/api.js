@@ -303,6 +303,26 @@ var Api = (function () {
         stopPing();
         setConnected(false);
         State.set('machine', 'Off');
+        /* L'AZZERAMENTO NON SOPRAVVIVE A UNA CADUTA, e fino al 2026-11-28
+           l'interfaccia diceva il contrario: `azzerata` restava vera, il
+           DRO continuava a mostrare coordinate, e sembrava tutto a posto
+           mentre la scheda si era appena riavviata buttando via il `G92`.
+           L'utente se n'è accorto da solo — «i dati della posizione erano
+           azzerati» — ma se n'è accorto guardando i numeri, non perché la
+           pagina glielo dicesse.
+           Si spegne SEMPRE, anche quando è caduta solo la rete e la scheda
+           non si è mossa, perché da qui non c'è modo di distinguere i due
+           casi: il codice 1006 non dice se FluidNC è vivo. Il conto è
+           asimmetrico — un «azzerata» sbagliato costa un foglio e forse una
+           botta contro il telaio, un azzeramento rifatto per niente costa
+           venti secondi su una battuta fisica. */
+        if (State.data.azzerata) {
+          State.set('azzerata', false);
+          Log.add('err', 'L\'azzeramento non vale più: se la scheda si è ' +
+                         'riavviata, l\'origine di prima non esiste e le ' +
+                         'coordinate non vogliono dire niente. Rifai ' +
+                         'l\'azzeramento ai blocchi prima di muovere.');
+        }
         if (stavaStampando) {
           Log.add('err', 'Collegamento caduto mentre c\'erano righe in volo: ' +
                          'la macchina sta eseguendo quelle che ha già ricevuto.');

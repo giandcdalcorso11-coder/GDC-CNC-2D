@@ -119,6 +119,32 @@ var Sender = (function () {
      mentre questa è una proprietà del programma in corso. */
   var altezzaUsata = null;
 
+  /* LA STAMPA CADUTA, TENUTA DA PARTE.
+   *
+   * Prima di oggi una caduta buttava via tutto: `fallita()` metteva lo stato
+   * a «errore» e il programma restava in `righe` solo finché non se ne
+   * avviava un altro, senza che niente lo sapesse. Quattro stampe perse fra
+   * il 24 e il 27 novembre — una al 99%, 28 minuti e sette cambi penna —
+   * hanno reso evidente quanto costi quella riga non scritta.
+   *
+   * Qui dentro ci va tutto quello che serve a far ripartire il disegno da
+   * dove si era fermato: il programma in copia, da che riga, il preambolo
+   * che rimette la macchina nello stato modale di quel punto, e quale penna
+   * doveva essere montata lì.
+   *
+   * VIVE IN MEMORIA E BASTA, e va detto: un riavvio della SCHEDA lo lascia
+   * intatto — ed è il caso per cui esiste, perché è la scheda che si riavvia
+   * — ma un ricaricamento della PAGINA lo porta via. La pagina non si
+   * ricarica da sola; se si ricarica, è perché l'hai ricaricata tu.
+   */
+  var caduta = null;
+
+  /* L'avanzamento al momento della ripresa. La stima del tempo che manca si
+     fa sul ritmo MISURATO: senza questo numero, dopo una ripresa al 97% il
+     conto dividerebbe i secondi appena trascorsi per settemila righe e
+     direbbe che manca un istante. */
+  var fatteT0 = 0;
+
   /* Via i commenti e le righe vuote. Non è cosmesi: ogni riga mandata è un
      giro di andata e ritorno e un `ok` da aspettare, e l'intestazione dei
      nostri file è lunga venti righe di spiegazioni che alla macchina non
@@ -153,6 +179,35 @@ var Sender = (function () {
     return out;
   }
 
+  /* LE SENTINELLE SI LEGGONO IN UN POSTO SOLO. Servono in due momenti —
+     mentre si stampa, e quando si ricostruisce il quadro per una ripresa —
+     e due copie della stessa decodifica sono due cose che un giorno
+     dicono cose diverse. */
+  function leggiPenna(riga) {
+    var d = riga.slice(PENNA.length).split('\u0000');
+    return { colore: d[0] === '-' ? null : d[0],
+             mm: d[1] ? parseFloat(d[1]) : null,
+             nome: d[2] || '' };
+  }
+
+  function leggiFoglio(riga) {
+    var f = riga.slice(FOGLIO.length).split('\u0000');
+    return { n: parseInt(f[0], 10), di: parseInt(f[1], 10), nome: f[2] || '' };
+  }
+
+  /* Quale penna e quale foglio erano in corso a una certa riga. Si rilegge
+     dall'inizio invece di tenerne traccia: è una passata su un array che
+     abbiamo già in mano, e un conto rifatto da zero non può andare fuori
+     sincrono con niente. */
+  function comEra(righe_, fino) {
+    var r = { penna: null, foglio: null };
+    for (var k = 0; k < fino && k < righe_.length; k++) {
+      if (righe_[k].indexOf(PENNA) === 0) r.penna = leggiPenna(righe_[k]);
+      else if (righe_[k].indexOf(FOGLIO) === 0) r.foglio = leggiFoglio(righe_[k]);
+    }
+    return r;
+  }
+
   function avvia(testo, etichetta) {
     if (stato === 'invio' || stato === 'pausa') {
       Log.add('err', 'C\'è già una stampa in corso.');
@@ -163,7 +218,11 @@ var Sender = (function () {
       Log.add('err', 'Il programma non contiene nessun comando.');
       return false;
     }
-    i = 0; fatte = 0; t0 = Date.now(); penna = null; foglio = null;
+    i = 0; fatte = 0; fatteT0 = 0; t0 = Date.now(); penna = null; foglio = null;
+    /* Una stampa nuova chiude il discorso su quella caduta prima: il
+       pulsante «Riprendi» non deve sopravvivere al lavoro successivo,
+       perché riprenderebbe un disegno che non è più quello sul foglio. */
+    caduta = null;
     if (attesaIdle) { clearTimeout(attesaIdle); attesaIdle = null; }
     consegnato = false;
     altezzaUsata = State.data.altezzaContatto;
@@ -185,10 +244,7 @@ var Sender = (function () {
            sta dentro `righe`, e se non si contasse l'avanzamento non
            arriverebbe mai a cento. */
         fatte++;
-        var d = riga.slice(PENNA.length).split('\u0000');
-        penna = { colore: d[0] === '-' ? null : d[0],
-                  mm: d[1] ? parseFloat(d[1]) : null,
-                  nome: d[2] || '' };
+        penna = leggiPenna(riga);
         Log.add('msg', 'Penna: ' + (penna.nome || penna.colore || '?') +
                        (penna.mm ? ' — tratto ' + String(penna.mm).replace('.', ',') +
                                    ' mm' : '') + '.');
@@ -197,8 +253,7 @@ var Sender = (function () {
       }
       if (riga.indexOf(FOGLIO) === 0) {
         fatte++;
-        var f = riga.slice(FOGLIO.length).split('\u0000');
-        foglio = { n: parseInt(f[0], 10), di: parseInt(f[1], 10), nome: f[2] || '' };
+        foglio = leggiFoglio(riga);
         /* Si scrive nel registro solo quando i fogli sono piu' d'uno: «foglio
            1 di 1» a ogni stampa sarebbe una riga in piu' da leggere ogni
            volta per non sapere niente di nuovo. */
@@ -277,8 +332,108 @@ var Sender = (function () {
     Api.svuota();
     Log.add('err', 'Stampa interrotta alla riga ' + (fatte + 1) + ' di ' +
                    righe.length + ': ' + err.message);
+    salvaPerRipresa(err);
     aggiorna();
     finisci();
+  }
+
+  /* L'ISTANTANEA PER LA RIPRESA, presa nel momento in cui la stampa cade.
+     Si prende ADESSO e non quando si preme «Riprendi» per un motivo preciso:
+     fra la caduta e la ripresa l'operatore tocca la macchina — rifà
+     l'azzeramento, magari carica un altro disegno nell'editor — e ogni cosa
+     che si rilegge dopo è una cosa che nel frattempo può essere cambiata.
+     Qui si fotografa e non si guarda più indietro.
+
+     SI PARTE DA `fatte` E NON DA `i`: `i` conta le righe AFFIDATE alla
+     macchina, che a collegamento caduto non si sa se siano arrivate;
+     `fatte` conta quelle confermate. Fra le due ci sono fino a una trentina
+     di righe — quelle in volo — e rifarle non costa niente perché la punta
+     ripassa su un tratto già disegnato.
+     Un'imprecisione nota e innocua: `fatte` conta anche le sentinelle, che
+     vengono consumate appena il Sender le incontra invece che quando la
+     macchina risponde, quindi può stare una o due righe avanti al vero. Non
+     fa danno perché si torna comunque all'inizio del tratto, e una sentinella
+     sta sempre a cavallo fra due tratti, mai dentro a uno. */
+  function salvaPerRipresa(err) {
+    if (!window.Ripresa) return;
+    var r = Ripresa.punto(righe, fatte);
+    if (!r.ok) {
+      Log.add('msg', 'Questa stampa non si può riprendere: ' + r.perche);
+      caduta = null;
+      return;
+    }
+    var q = comEra(righe, r.indice);
+    caduta = {
+      righe: righe.slice(),
+      nome: nome,
+      contatto: altezzaUsata,
+      quando: Date.now(),
+      motivo: err && err.message ? err.message : 'motivo non riportato',
+      fermata: fatte,
+      totale: righe.length,
+      indice: r.indice,
+      preambolo: r.preambolo,
+      rifatte: r.rifatte,
+      penna: q.penna,
+      foglio: q.foglio
+    };
+    Log.add('msg', 'Questa stampa si può riprendere: resterebbero ' +
+                   (righe.length - r.indice) + ' righe su ' + righe.length +
+                   ', e si rifarebbe il tratto interrotto' +
+                   (r.rifatte ? ' (' + r.rifatte + ' righe già disegnate, ' +
+                                'che la punta ripassa senza lasciare segno)' : '') +
+                   '. Prima però va rifatto l\'azzeramento ai blocchi: ' +
+                   'se la scheda si è riavviata, lo zero di prima non c\'è più.');
+  }
+
+  /* LA RIPRESA VERA. Arriva qui dalla procedura di popup.js, cioè DOPO che
+     l'operatore ha rifatto l'azzeramento ai blocchi e ha confermato che il
+     foglio non si è mosso. Questo modulo non lo verifica e non potrebbe: non
+     esiste niente, in macchina, che sappia dove sta un foglio di carta.
+
+     Il preambolo non entra in `righe` e non conta nell'avanzamento: non è
+     parte del programma, è la frase con cui gli si ridà il contesto. */
+  function riparti() {
+    if (!caduta) { Log.add('err', 'Non c\'è nessuna stampa da riprendere.'); return false; }
+    if (inCorso()) { Log.add('err', 'C\'è già una stampa in corso.'); return false; }
+    if (!State.data.connected) {
+      Log.add('err', 'La macchina non è collegata: la ripresa aspetta.');
+      return false;
+    }
+    var c = caduta;
+    righe = c.righe.slice();
+    i = c.indice;
+    fatte = c.indice;
+    fatteT0 = c.indice;
+    t0 = Date.now();
+    penna = c.penna;
+    foglio = c.foglio;
+    altezzaUsata = c.contatto;
+    consegnato = false;
+    if (attesaIdle) { clearTimeout(attesaIdle); attesaIdle = null; }
+    nome = c.nome;
+    stato = 'invio';
+    caduta = null;
+    Log.add('msg', 'Riprendo ' + nome + ' dalla riga ' + (c.indice + 1) +
+                   ' di ' + c.totale + '. Prima ' + c.preambolo.length +
+                   ' righe di preambolo, che rimettono la macchina nello ' +
+                   'stato in cui il programma crede che sia: unità, ' +
+                   'coordinate assolute, penna in alto, posizione e velocità.');
+    function zitto() { /* il motivo finisce nel registro da solo */ }
+    for (var k = 0; k < c.preambolo.length; k++) {
+      Log.add('cmd', c.preambolo[k]);
+      Api.sendMuto(c.preambolo[k]).then(zitto, fallita);
+    }
+    aggiorna();
+    alimenta();
+    return true;
+  }
+
+  function scartaRipresa() {
+    if (!caduta) return;
+    caduta = null;
+    Log.add('msg', 'Ripresa scartata: la stampa caduta non si riprende più.');
+    aggiorna();
   }
 
   /* IL CAMBIO PENNA. Non c'è niente da fermare: il segno sta al confine fra
@@ -425,9 +580,14 @@ var Sender = (function () {
      con la sua rete e le sue pause. Si tace finché il campione è troppo
      piccolo, perché una stima fatta su dieci righe è un numero inventato. */
   function rimanente() {
-    if (fatte < 20 || stato !== 'invio') return null;
+    /* Il ritmo si misura sulle righe fatte DA QUANDO si è partiti, non dalla
+       prima riga del programma: dopo una ripresa al 97% il tempo trascorso
+       vale cinquanta righe, e dividerlo per settemila direbbe che manca un
+       istante. */
+    var prodotte = fatte - fatteT0;
+    if (prodotte < 20 || stato !== 'invio') return null;
     var trascorso = Date.now() - t0;
-    return Math.round(trascorso * (righe.length - fatte) / fatte);
+    return Math.round(trascorso * (righe.length - fatte) / prodotte);
   }
 
   function durata(ms) {
@@ -446,7 +606,17 @@ var Sender = (function () {
       percento: percento(),
       rimanente: rimanente(),
       penna: penna,
-      foglio: foglio
+      foglio: foglio,
+      /* Il pulsante «Riprendi questa stampa» vive di questo campo. Si manda
+         un riassunto e non l'istantanea intera: dentro c'è una copia del
+         programma, e farla viaggiare in State vorrebbe dire copiare
+         settemila righe a ogni respiro dell'interfaccia. */
+      ripresa: caduta ? { nome: caduta.nome, indice: caduta.indice,
+                          totale: caduta.totale, rifatte: caduta.rifatte,
+                          restano: caduta.totale - caduta.indice,
+                          penna: caduta.penna, foglio: caduta.foglio,
+                          quando: caduta.quando, motivo: caduta.motivo }
+                      : null
     });
   }
 
@@ -461,6 +631,8 @@ var Sender = (function () {
   return {
     avvia: avvia, pausa: pausa, riprendi: riprendi, interrompi: interrompi,
     riprendiCambio: riprendiCambio,
+    riparti: riparti, scartaRipresa: scartaRipresa,
+    riprendibile: function () { return caduta; },
     inCorso: inCorso, prepara: prepara, durata: durata,
     stato: function () { return stato; },
     /* IL PROGRAMMA IN CORSO, in copia. Lo prende la tab della stampa per

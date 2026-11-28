@@ -165,6 +165,8 @@
     var send = document.getElementById('btn-send');
     if (send) send.disabled = !State.data.connected || inCorso;
 
+    rigaRipresa(s.ripresa);
+
     if (s.stato === 'fermo') { box.hidden = true; return; }
 
     box.hidden = false;
@@ -182,6 +184,30 @@
       t += ' — ' + Sender.durata(s.rimanente) + ' circa alla fine';
     }
     box.textContent = t;
+  }
+
+  /* LA RIGA DELLA RIPRESA. Il pulsante da solo direbbe «riprendi» senza dire
+     che cosa: quante righe restano, quale penna deve essere montata e da
+     quanto tempo la stampa è ferma sono le tre cose che si guardano prima
+     di decidere, e stare davanti alla macchina a cercarle nel registro
+     mentre il foglio aspetta è esattamente il momento sbagliato. */
+  function rigaRipresa(r) {
+    var riga = document.getElementById('ripresa-riga');
+    var nota = document.getElementById('ripresa-nota');
+    if (!riga || !nota) return;
+    riga.hidden = !r;
+    nota.hidden = !r;
+    if (!r) return;
+    var pc = r.totale ? Math.round(r.indice * 100 / r.totale) : 0;
+    var t = '«' + r.nome + '» è caduta al ' + pc + '%: restano ' + r.restano +
+            ' righe di ' + r.totale + '.';
+    if (r.rifatte) t += ' Si rifà il tratto interrotto, ' + r.rifatte +
+                        ' righe già disegnate che la punta ripassa.';
+    if (r.penna) t += ' Deve essere montata la penna ' +
+                      (r.penna.nome || r.penna.colore || '?') + '.';
+    if (r.foglio && r.foglio.di > 1) t += ' Foglio ' + r.foglio.n + ' di ' +
+                                          r.foglio.di + '.';
+    nota.textContent = t;
   }
 
   function refreshCalib() {
@@ -332,6 +358,16 @@
     /* «Stampa» non manda niente: apre la procedura dei tre popup, che prende le
        misure del momento e solo alla fine rigenera e consegna il programma. */
     document.getElementById('btn-send').addEventListener('click', Popup.avviaStampa);
+
+    /* «Riprendi questa stampa» non riprende niente da solo: apre la stessa
+       procedura a popup della stampa, ridotta ai due passi che servono —
+       rifare l'azzeramento, e confermare che il foglio non si è mosso.
+       Senza quei due dati la ripresa disegnerebbe nel posto sbagliato con
+       la stessa sicurezza con cui disegnerebbe in quello giusto. */
+    document.getElementById('btn-riprendi')
+            .addEventListener('click', Popup.ripresa);
+    document.getElementById('btn-scarta-ripresa')
+            .addEventListener('click', function () { Sender.scartaRipresa(); });
 
     tabs();
     /* Le tab delle stampe si agganciano DOPO `tabs()`: la prima cosa che

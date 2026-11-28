@@ -541,6 +541,115 @@ var Popup = (function () {
 
   /* L'ingresso del cambio penna: dal pulsante Riprendi, e da sé appena la
      stampa arriva al segno. */
+  /* ====================== LA RIPRESA DI UNA STAMPA CADUTA ==================
+   *
+   * Due passi, e sono due perché dopo una caduta mancano esattamente due
+   * cose, non una di più:
+   *
+   *   1. DOVE STA LA MACCHINA. Se la scheda si è riavviata — ed è il modo in
+   *      cui cadono le nostre stampe — il `G92` è sparito insieme allo zero
+   *      macchina, quindi le coordinate del programma non vogliono dire più
+   *      niente. Si rifà l'azzeramento ai blocchi, che è ripetibile perché i
+   *      blocchi sono una battuta fisica.
+   *   2. SE IL FOGLIO È ANCORA LÌ. Questa la macchina non la può sapere e
+   *      non la saprà mai: non c'è niente, in macchina, che veda un foglio
+   *      di carta. La sa solo chi è in piedi davanti al banco, e quindi si
+   *      chiede a lui.
+   *
+   * QUELLO CHE NON SI RIFÀ, ed è il motivo per cui la ripresa è possibile:
+   * l'altezza di contatto e l'angolo del foglio sono già dentro al
+   * programma, cotti nelle coordinate quando è stato generato. Finché la
+   * penna resta nei morsetti dov'è e il foglio resta dov'è, quelle due
+   * misure valgono ancora. È per questo che il passo 2 dice di NON toccare
+   * la penna: sfilarla e rimetterla sposta la quota di appoggio di quel
+   * tanto che basta a disegnare in aria o a schiacciare la punta. */
+  function passiRipresa() {
+    var r = Sender.riprendibile();
+    var quale = r && r.penna ? (r.penna.nome || r.penna.colore || '') : '';
+    return [
+      {
+        nome: 'Rifai l\'azzeramento',
+        sezioni: { posizione: true, homing: true, assi: true, penna: false },
+        testo: function () {
+          var pc = r && r.totale ? Math.round(r.indice * 100 / r.totale) : 0;
+          return 'La stampa è caduta al <b>' + pc + '%</b>. Per riprenderla ' +
+                 'la macchina deve ritrovare il suo zero: se la scheda si è ' +
+                 'riavviata — ed è quello che succede quando il collegamento ' +
+                 'cade di colpo — l\'origine di prima non esiste più, anche se ' +
+                 'i numeri sullo schermo sembravano ancora buoni.<br><br>' +
+                 '<b>Non toccare il foglio e non toccare la penna.</b> ' +
+                 'Libera i motori, appoggia i due carrelli ai blocchi <b>a mano ' +
+                 'e senza forzarli</b>, poi premi «Origine completata». I ' +
+                 'blocchi sono una battuta: lo zero torna dov\'era.';
+        },
+        /* La penna si alza prima di qualunque movimento, come nel primo passo
+           della stampa: qui in più c'è un disegno sotto, e la punta che
+           striscia lo rovinerebbe proprio mentre si sta cercando di salvarlo. */
+        entra: function () { alzaPenna(); },
+        pronto: function () { return State.data.azzerata; },
+        attesa: 'Finché non hai azzerato, la macchina non sa dove si trova.',
+        etichetta: 'Origine completata',
+        esci: function () { return true; }
+      },
+      {
+        nome: 'Il foglio è ancora lì?',
+        sezioni: { posizione: true, homing: false, assi: true, penna: false },
+        testo: function () {
+          var t = 'Il programma sa già dove cade il disegno sul foglio: ' +
+                  'quelle coordinate sono state scritte quando hai toccato ' +
+                  'l\'angolo, e valgono ancora <b>se il foglio non si è ' +
+                  'mosso</b>. Questo la macchina non lo può vedere. Lo vedi tu.';
+          if (quale) {
+            t += '<br><br>Controlla anche la penna: a quel punto del programma ' +
+                 'deve essere montata la <b>' + esc(quale) + '</b>, ed è quella ' +
+                 'che c\'era quando la stampa è caduta. Se è ancora nei morsetti, ' +
+                 '<b>lasciala dov\'è</b>: la quota di appoggio è quella con cui ' +
+                 'è stata stretta, e rimontarla la sposta.';
+          }
+          if (r && r.rifatte) {
+            t += '<br><br>Il tratto interrotto si rifà da capo (' + r.rifatte +
+                 ' righe già disegnate): la punta ci ripassa sopra e non si ' +
+                 'vede, mentre ripartire da metà lascerebbe un punto fermo.';
+          }
+          return t;
+        },
+        extra: function () {
+          return '<div class="pop-off"><label><input type="checkbox" ' +
+                 'id="pop-foglio-fermo"> Confermo che il foglio è nello stesso ' +
+                 'punto di prima</label></div>';
+        },
+        /* La spunta non muove niente e non si può leggere dallo stato della
+           macchina: va chiesto al DOM, e il pulsante si riaccende quando
+           cambia. Senza questo ascolto bisognerebbe chiudere e riaprire la
+           finestra per sbloccarlo. */
+        entra: function () {
+          var c = document.getElementById('pop-foglio-fermo');
+          if (c) c.addEventListener('change', aggiorna);
+        },
+        pronto: function () {
+          var c = document.getElementById('pop-foglio-fermo');
+          return !!(c && c.checked) && State.data.azzerata;
+        },
+        attesa: 'Serve la conferma che il foglio non si è mosso.',
+        etichetta: 'Riprendi la stampa',
+        /* Come nel cambio penna: l'ultimo passo fa il lavoro qui dentro,
+           perché non c'è nessun programma da rigenerare — ce n'è uno a metà
+           che aspetta di ripartire. */
+        esci: function () { return Sender.riparti(); }
+      }
+    ];
+  }
+
+  function ripresa() {
+    if (!Sender.riprendibile()) {
+      fermati('Non c\'è nessuna stampa da riprendere.');
+      return;
+    }
+    modo = 'ripresa';
+    passi = passiRipresa();
+    apri(0);
+  }
+
   function cambioPenna() {
     if (Sender.stato() !== 'cambio') return;
     rimandato = false;
@@ -704,7 +813,9 @@ var Popup = (function () {
     box.hidden = false;
     /* Con un passo solo «Passo 1 di 1» non dice niente: dice quello che si
        sta facendo, invece. */
-    passoEtichetta.textContent = (modo === 'penna' ? 'Cambio penna — passo ' : 'Passo ') +
+    passoEtichetta.textContent = (modo === 'penna' ? 'Cambio penna — passo '
+                                : modo === 'ripresa' ? 'Ripresa — passo '
+                                : 'Passo ') +
                                  (i + 1) + ' di ' + passi.length;
     titolo.textContent = p.nome;
     descrizione.innerHTML = (typeof p.testo === 'function' ? p.testo() : p.testo) +
@@ -718,7 +829,12 @@ var Popup = (function () {
     /* «Annulla la stampa» durante un cambio penna sarebbe una bugia: lì
        quel pulsante chiude la finestra e lascia la stampa ferma dov'è, col
        disegno a metà sul foglio. */
-    annullaBtn.textContent = modo === 'penna' ? 'Più tardi' : 'Annulla la stampa';
+    /* «Annulla la stampa» in una ripresa sarebbe una minaccia sbagliata:
+       lì annullare chiude la finestra e basta, e la stampa caduta resta
+       riprendibile — il pulsante nella colonna non sparisce. */
+    annullaBtn.textContent = modo === 'penna' ? 'Più tardi'
+                           : modo === 'ripresa' ? 'Non adesso'
+                           : 'Annulla la stampa';
     Panel.mount(contenitore, p.sezioni);
     /* Campi che appartengono al passo e non al pannello: il pannello è un
        componente condiviso, e infilarci dentro i campi di un passo lo
@@ -836,7 +952,13 @@ var Popup = (function () {
     okBtn.addEventListener('click', avanti);
     annullaBtn.addEventListener('click', function () {
       var cambio = Sender.stato() === 'cambio';
+      var inRipresa = modo === 'ripresa';
       chiudi();
+      if (inRipresa) {
+        Log.add('msg', 'Ripresa rimandata: la stampa caduta resta lì, e il ' +
+                       'pulsante «Riprendi questa stampa» con lei.');
+        return;
+      }
       /* Annullare durante un cambio penna non annulla la stampa: la lascia
          ferma dov'è. Il disegno è a metà sul foglio, e buttarlo via perché si
          è premuto «Annulla» sarebbe la cosa più costosa che questo pulsante
@@ -861,7 +983,7 @@ var Popup = (function () {
   }
 
   return { init: init, avviaStampa: avviaStampa, chiudi: chiudi,
-           cambioPenna: cambioPenna,
+           cambioPenna: cambioPenna, ripresa: ripresa,
            passoPenna: passoPenna, pennaGiu: pennaAlContatto,
            telecomando: daTelecomando };
 })();
