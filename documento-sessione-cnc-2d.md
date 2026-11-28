@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 133
-**Ultimo aggiornamento:** 2026-11-28 14:28
+**Versione:** 134
+**Ultimo aggiornamento:** 2026-11-28 15:10
 
 ## Regole di co-editing
 
@@ -919,6 +919,7 @@ mano a mano che le misure arrivano):
 - [2026-11-28] **La catena di MakerWorld è stata stampata, montata e accorciata sulla macchina: 24 maglie centrali + 2 di estremità.** La prima stima dell'utente era 28 + 2; la prova sulla corsa reale ne ha tolte quattro. Tutti i conti della sezione «Catena portacavi stampata» in `misure/cavi-box-e-alloggiamenti.md` (passo 16, raggio 30, 17 maglie su X) dimensionano una catena **da progettare** e **non valgono per questa**: le stime di questa (passo ~22, R ~35, ansa ~93 mm, ~0,3 kg/m) vengono dal 3MF, non dal calibro sul pezzo stampato. **Da misurare ancora:** passo su dieci maglie, peso delle 26 montate, raggio reale.
 - [2026-11-28] **L'estremo fisso a metà corsa non vale per questa macchina, e la formula del documento lo dava per scontato.** `corsa/2 + π·R + 40` presuppone che la catena abbia **una corsia propria** fuori dalla sagoma spazzata dal carrello — mensola o canale, con una staffa che scavalca. Qui la catena corre sopra al carrello, nella sua stessa corsia: un ancoraggio a metà trave è un muro. Con l'estremo al capo la lunghezza è `distanza ancoraggio→carrello all'estremo più lontano + π·R + margine`, e quella distanza **non è la corsa**, perché la trave è lunga ~550 mm per una corsa di 253 e in mezzo c'è il tratto morto. È il motivo per cui 26 maglie sono giuste qui e sarebbero il doppio del necessario a mensola.
 - [2026-11-28] **Attacco al carrello X: quattro bulloni M3 passanti con dado, non una clip** — l'utente lo sta disegnando. L'ultima maglia prende tutta la forza, alternata, migliaia di volte per stampa; una clip tiene per precarico elastico e il **PETG scorre a freddo**, quindi il precarico cala da solo in qualche settimana senza annunciarlo, e un braccio di clip carica gli strati a sbucciatura. Se molla, la catena cade sul foglio a metà stampa. Specifica completa della staffa (rondelle, fori a rettangolo e spaziati lungo il tiro, appoggio di piano, accesso alle chiavi, asola per la fascetta, perno sfilabile) in `misure/cavi-box-e-alloggiamenti.md`.
+- [2026-11-28] **Pesata: 172 g** per 25 pezzi (manca la maglia d'attacco al carrello), cioè **6,9 g a maglia** e **0,31 g/mm** col passo stimato — che conferma lo 0,3 kg/m ricavato dal 3MF. Catena completa + staffa + bulloni ≈ **200 g**. **Ma al motore non arrivano 200 g:** ramo fisso fermo, ansa a metà velocità, solo il ramo attaccato al carrello alla velocità piena → **massa equivalente ~85 g** nel caso peggiore, ~20 nell'altro. Contro il bilancio del 2026-09-27 (carrello 290 g, **4,42 N** al pignone, accelerazione 200 mm/s²) accelerarli costa **0,017 N, lo 0,4% del disponibile**; il tetto di massa mobile è 3410 g contro ~1350 con due catene. **L'inerzia non è un vincolo, di un fattore cinquanta.** Quello che costa è il **tiro orizzontale dell'ansa appesa**: forza indipendente dall'accelerazione e **variabile lungo la corsa**, che senza encoder si manifesta come un disegno leggermente diverso da un lato e dall'altro, non come un passo perso secco. Momento di beccheggio ~20 N·mm contro i 324 di stallo: 6%, irrilevante. **Conseguenza: la staffa non va alleggerita** — 25 g non si vedono, una staffa che flette sotto il tiro costa allineamento.
 
 ### Step 9 — Il telecomando della macchina
 
@@ -1333,6 +1334,8 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - **Decisione:** **quattro bulloni M3 passanti con dado e rondelle.**
 - **Alternative scartate:** la **clip a scatto** — più comoda da montare e smontare, ma il precarico in PETG decade nel tempo e il cedimento è silenzioso fino alla stampa che si perde. **Due bulloni invece di quattro** — sufficienti contro il tiro, ma quattro a rettangolo sono l'unica disposizione che oppone qualcosa alla rotazione sotto un carico alternato.
 - **Da rivedere se:** il CAD mostra che quattro fori cadono su sedi di cuscinetto o sul supporto del servo, o che manca spessore attorno ai fori. In quel caso si va a due bulloni più un riscontro di forma contro la rotazione.
+
+**Aggiunto alle 15:10 — la pesata, e una mia esagerazione ritirata.** L'utente pesa la catena: **172 g** per 25 pezzi. Il conto che ne segue smonta il timore con cui avevo aperto la giornata. Al motore non arrivano 172 g ma la **massa equivalente**, ~85 g nel caso peggiore, perché il ramo fisso sta fermo e l'ansa trasla a metà velocità: accelerarli a 200 mm/s² costa **0,017 N su 4,42 disponibili**, lo 0,4%. «Massa nel posto peggiore della macchina» descriveva una preoccupazione, non questi numeri, e come criterio di scelta era già stato archiviato il 2026-09-27 («il tetto di massa mobile non è più un vincolo di progetto»): l'avevo rimesso in campo senza riaprire il bilancio che lo aveva chiuso. **Il costo vero, se c'è, è un altro:** il tiro orizzontale dell'ansa appesa, che non dipende dall'accelerazione e **varia lungo la corsa** — sintomo atteso, un disegno leggermente diverso da un lato e dall'altro, non un passo perso secco. Conseguenza pratica sul CAD in corso: **la staffa non va alleggerita.**
 
 **File consegnati/modificati:**
 

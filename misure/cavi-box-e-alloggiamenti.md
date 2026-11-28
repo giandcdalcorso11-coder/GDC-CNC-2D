@@ -188,11 +188,61 @@ attacchi **alla stessa quota e paralleli**, altrimenti l'ansa si svergola e le
 maglie strisciano di fianco invece di rotolare; **cavo lento dentro**, perché
 un cavo teso viene segato dalle curve.
 
+**Pesata il 2026-11-28: 172 g** per 25 pezzi (24 centrali + una di estremità;
+manca quella d'attacco al carrello). Fanno **6,9 g a maglia**, e col passo
+stimato di 22 mm **0,31 g/mm** — che conferma lo 0,3 kg/m ricavato dal 3MF, e
+con esso la stima del passo. Catena completa ~179 g, più staffa, bulloni e
+dadi: **~200 g sull'asse X.**
+
 **Quello che di questa catena non è ancora misurato:** il **passo** (va preso
 su dieci maglie da perno a perno e diviso per dieci — su una sola l'errore di
-lettura è il 5%), il **peso** delle 26 maglie montate, e il **raggio** reale.
-Le stime usate finora (passo ~22, R ~35, ansa ~93, ~0,3 kg/m) vengono dal 3MF,
-non dal calibro sul pezzo stampato.
+lettura è il 5%) e il **raggio** reale. Le altre stime dal 3MF (R ~35, ansa
+~93) restano da confermare col calibro sul pezzo stampato.
+
+### Che cosa costano davvero i 172 grammi
+
+**Al motore non arrivano 172 g.** Il ramo fisso sta fermo, l'ansa trasla a metà
+velocità, solo il ramo attaccato al carrello si muove alla velocità del
+carrello. La massa equivalente da accelerare è `ramo mobile + ansa/4`:
+
+| | |
+|---|---|
+| ramo mobile, caso peggiore (carrello dal lato dell'ancoraggio) | ~49 g |
+| ansa, a metà velocità → conta un quarto | ~9 g |
+| maglia d'attacco + staffa + 4 bulloni con dado | ~27 g |
+| **massa equivalente aggiunta** | **~85 g** |
+
+Dall'altro capo della corsa scende a ~20 g, perché lì il ramo mobile è corto.
+
+Contro il bilancio già stabilito il 2026-09-27: carrello X **290 g** (→ 375,
++29%), **4,42 N** disponibili al pignone, accelerazione a **200 mm/s²**.
+Accelerare 85 g costa **0,017 N**, lo **0,4%** del disponibile; anche a 1000
+mm/s² sarebbero 0,085 N. Il tetto di massa mobile è **3410 g** contro i ~1150
+della macchina completa: con due catene si va a ~1350. **L'inerzia della catena
+non è un vincolo, e non lo è di un fattore cinquanta.**
+
+**Quello che costa è un'altra cosa.** L'attrito del carrello è attrito interno
+dei cuscinetti — costante, non proporzionale al carico (2026-09-27) — quindi la
+massa in sé non aggiunge nemmeno attrito. La catena però aggiunge una
+resistenza **nuova**: le maglie che si flettono e soprattutto il **tiro
+orizzontale dell'ansa appesa**. Quella forza **non dipende
+dall'accelerazione**, quindi non si addolcisce rallentando, e **cambia lungo la
+corsa** perché il ramo appeso cambia lunghezza. Su una macchina senza encoder
+non si manifesta come un passo perso secco, ma come **un disegno leggermente
+diverso da un lato e dall'altro**. È quello il sintomo da cercare.
+
+**Il momento di beccheggio è tranquillo:** ~0,5 N applicati ~40 mm sopra il
+piano dei cuscinetti fanno ~20 N·mm, contro i **324 N·mm** di stallo con cui è
+stato dimensionato l'anti-sollevamento (2026-10-01). Sei per cento.
+
+**Conseguenza sulla staffa: non c'è motivo di alleggerirla.** Venticinque
+grammi su questo budget non si vedono, mentre una staffa sottile che flette
+sotto il tiro costa allineamento. Solida, e bulloni ben spaziati.
+
+**La prova che chiude il discorso:** lo stesso disegno prima e dopo, guardando
+**la chiusura** del tracciato. Se cambia, cambia di più dal lato dove il ramo
+appeso è lungo — ed è così che si distingue la catena da qualunque altra
+causa.
 
 **La massa sul carrello resta il costo da verificare, e non sui cuscinetti.**
 I cuscinetti reggono il carico in qualunque direzione; il punto è che il motore
