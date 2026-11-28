@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 136
-**Ultimo aggiornamento:** 2026-11-28 16:05
+**Versione:** 137
+**Ultimo aggiornamento:** 2026-11-28 17:40
 
 ## Regole di co-editing
 
@@ -620,6 +620,8 @@ mano a mano che le misure arrivano):
 - [2026-11-27] **Due guardie che si mascherano a vicenda non si possono rompere una per volta.** La guardia `zitto` in `manda()` e quella in `battito()` difendono la stessa cosa: tolta una sola, il comportamento osservabile non cambia. Risolto con `piu`, l'arnese di `rompi.py` per le difese doppie.
 - [2026-11-27] **Il campo per i comandi liberi esiste, in fondo alla tab Log.** Detto all'utente che non c'era, cercandolo nella tab Manuale. C'è, e serve per i comandi di diagnosi (`$#`, `G10 L20 P1`).
 
+- [2026-11-28] **Bug vecchio, trovato provando la ripresa sulla strada vera: «Interrompi» finiva in «Interrotta da un errore».** `interrompi()` mette lo stato a «fermata» e poi `Api.svuota()` rifiuta la trentina di righe in coda; quei rifiuti arrivavano a `fallita()`. **Invisibile in modalità finta**, dove la coda di Api è sempre vuota — un banco che diceva la verità su una strada che la macchina non percorre. Corretto, e provato su un WebSocket finto che risponde con 40 ms di ritardo.
+- [2026-11-28] **La ripresa vale anche dopo un'interruzione volontaria**, con **un passo invece di due**: l'origine è intatta perché `interrompi()` non manda nessun reset. Il passo si salta guardando se l'azzeramento c'è **adesso**, non se la fermata era volontaria. I pulsanti stanno **nella tab della stampa**, non nella colonna dei controlli, e la ripresa **continua nella stessa tab** grazie a un numero di lavoro che la ripresa non fa crescere. Pagina v152, 26 controlli, 403 mutazioni.
 - [2026-11-28] **LA RIPRESA DI UNA STAMPA CADUTA**, pagina v151. `js/ripresa.js` rilegge il programma tenendo lo stato modale e restituisce da che riga ripartire più il **preambolo** che ridichiara G, X, Y, Z e F — necessario perché il G-code è modale per scelta (`gcode.js` emette solo quello che cambia, per stare nella flash) e una riga come `Y50` da sola non sa dove sta la X. Si torna all'**inizio del tratto** interrotto: a metà la punta lascia un segno, dall'inizio ripassa su una linea già tracciata. Due popup prima di ripartire: azzeramento ai blocchi (dopo un riavvio il `G92` non c'è più) e conferma che il foglio non si è mosso. Corretto per strada un difetto vecchio: **una caduta lasciava `azzerata` a vero**, col DRO che mostrava le coordinate di un'origine inesistente. `tools/prova-ripresa.js`, 20 controlli, di cui quello centrale esegue il programma ripreso contro l'originale provando a cadere su **ogni** riga. **Limite noto:** l'istantanea vive in memoria e un ricaricamento della pagina la porta via.
 
 ### Step 5 — Struttura meccanica
@@ -1392,6 +1394,20 @@ Senza `rompi.py` sarebbero passati tutti e due.
 
 **Un limite noto, scritto perché non si scopra per caso:** l'istantanea vive **in memoria**. Un riavvio della scheda la lascia intatta — ed è il caso per cui esiste — ma un ricaricamento della **pagina** la porta via. E la stima del tempo che manca dopo una ripresa è stata corretta (si misura il ritmo da quando si riparte, non dalla prima riga del programma) ma **non ha un controllo nel banco**: servirebbe una soglia di tempo, e una soglia di millisecondi su una macchina qualunque è un controllo che un giorno fallisce da solo.
 
+**Aggiunto alle 17:40 — l'interruzione volontaria, i pulsanti nella tab, e un difetto vecchio che il banco non poteva vedere.** Pagina **v152**.
+
+**Bug: premere «Interrompi» finiva in «Interrotta da un errore».**
+
+**Sintomo:** sulla macchina vera, dopo «Interrompi» il pannello diceva «Fermata a 43%, l'origine resta valida» per un istante e subito dopo «Interrotta da un errore alla riga 1». Mai visto in modalità finta, mai preso da nessun banco.
+**Causa:** `interrompi()` mette lo stato a «fermata» e poi chiama `Api.svuota()`, che **rifiuta la trentina di righe ancora in coda** — e quei rifiuti arrivavano a `fallita()`, che non riconosceva «fermata» fra gli stati già conclusi e rimetteva tutto a «errore». In modalità finta `sendMuto` risponde subito e la coda di Api è **sempre vuota**: la strada che la macchina percorre lì non esiste. **Un banco che diceva la verità su una strada che la macchina non percorre.**
+**Fix applicato:** `fallita()` esce subito se lo stato è già «fermata». «fine» invece NON è nell'elenco, ed era la tentazione: lì la chiusura avviene solo a coda vuota, quindi un rifiuto dopo non può arrivare dalla stampa — e se arrivasse sarebbe una cosa da dire, non da nascondere. Verificato da una prova nuova che gira su un **WebSocket finto che risponde con quaranta millisecondi di ritardo**: è quel ritardo che fa esistere una coda da buttare.
+
+**La ripresa dopo un'interruzione volontaria: un passo invece di due.** `interrompi()` non manda nessun reset — smette di alimentare e accoda alzata e ritorno a casa — quindi il `G92` preso sui blocchi è intatto e l'azzeramento non va rifatto. Ma **il passo si salta guardando se l'azzeramento c'è adesso, non se la fermata era volontaria**: se dopo la fermata è caduto anche il collegamento, quell'origine non esiste più e il passo torna. Lo stato di adesso, non l'intenzione di allora.
+
+**I pulsanti sono nella tab della stampa**, su richiesta dell'utente, e il motivo regge da solo: riprendere è una domanda su **una** stampa, mentre la colonna dei controlli parla della macchina — un pulsante lì non direbbe quale disegno sta per ripartire. Nella tab, sopra, c'è il percorso con la parte già fatta, che è esattamente quello che si guarda per decidere. Compaiono **solo nella tab a cui si riferiscono**.
+
+**E la ripresa continua nella stessa tab** invece di aprirne una seconda. È servito un **numero di lavoro** nel Sender, che cresce quando parte una stampa nuova e resta fermo quando una riprende: da fuori le due cose si somigliano — tutte e due arrivano a «invio» con un programma e un avanzamento — e senza quel numero la ripresa lasciava la prima tab congelata al 42% col pulsante «Riprendi» ancora acceso, cioè due racconti di una storia sola.
+
 **File consegnati/modificati:**
 
 - `webui/js/ripresa.js` — **nuovo**: il calcolo del punto di ripresa e del preambolo
@@ -1400,7 +1416,9 @@ Senza `rompi.py` sarebbero passati tutti e due.
 - `webui/js/popup.js` — la procedura di ripresa a due passi
 - `webui/js/api.js` — l'azzeramento che non sopravvive a una caduta
 - `webui/js/app.js`, `webui/index.html` — il pulsante «Riprendi questa stampa» con il conto delle righe e la penna da montare
-- `webui/tools/rompi.py` — 385 → **398** mutazioni
+- `webui/js/stampe.js` — il riquadro della ripresa dentro la tab, e la ripresa che continua nella stessa tab
+- `webui/css/components.css` — `.st-ripresa`
+- `webui/tools/rompi.py` — 385 → **403** mutazioni
 - `misure/cavi-box-e-alloggiamenti.md` — nuova sezione «Aggiornato il 2026-11-28», e la vecchia proposta marcata come superata senza cancellarla
 - `documento-sessione-cnc-2d.md` — v132 → v133
 
