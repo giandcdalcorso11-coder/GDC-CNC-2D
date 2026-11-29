@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 141
-**Ultimo aggiornamento:** 2026-11-29 10:59
+**Versione:** 142
+**Ultimo aggiornamento:** 2026-11-29 11:55
 
 ## Regole di co-editing
 
@@ -931,6 +931,7 @@ mano a mano che le misure arrivano):
 - [2026-11-29] **L'inclinazione al posto del tetto, su idea dell'utente.** Le due battute del giunto misurate sulle maglie vere: **−37,0° in giù e +6,0° in su**, 43° di corsa (tutto in `misure/cad-assieme.md`). Con la forcella in piano la maglia può scendere fino a −14° prima di arrivare a 1,5 mm dal cuscinetto: 23 gradi meno di quelli che il giunto le concede, ed è per questo che serviva un tetto. **Inclinando la forcella di 26°** la maglia gira fra −11° e +32° e a −11° — dove si appoggia da ferma — restano **2,07 mm** dal cuscinetto. Il tetto è stato tolto.
 - [2026-11-29] **ATTACCO v2 CONSEGNATO:** 59,3 × 37,0 × 28,1 mm, **11,7 g** (prima 71 mm e 12,7 g). Due contrafforti a 45° copiati dai pezzi di inizio e fine della catena, mezzo aperto per il cavo; sede del barrotto eliminata; guance smussate a 45° sotto, così la stampa non vuole supporti. **La prima maglia provata a ogni grado da una battuta all'altra: 0 mm³ dappertutto.** Sopra tutte e quattro le viti un albero libero **Ø 9 mm**; Ø 11 sulle due davanti è impossibile, a fermarlo sono le guance della forcella.
 - [2026-11-29] **Il passo della griglia nelle prove di compenetrazione non deve essere tondo.** Con 0,25 o 0,5 i punti cadono esatti sulle facce che si toccano e la parità delle traversate risponde a caso: due falsi allarmi, da 20 e da 175 mm³, su casi che con 0,17 o 0,31 danno zero. Scritto in `misure/cad-assieme.md` perché vale per qualunque prova futura.
+- [2026-11-29] **Pulizia del pezzo su tre rilievi dell'utente (v3).** Il metodo che conta: invece di togliere le nicchie che la forcella si porta dietro dall'essere un pezzo di maglia tagliato, si **riempie tutto quello che sta sotto all'inviluppo della catena** (`profilo.py`) -- li' la catena non arriva mai, per costruzione. Spariscono tutte insieme, e il setto fra i due condotti arriva alla base. La schiena diventa **un piano solo a 45°**, che taglia anche la forcella; il gradino sopra ai cuscinetti diventa un cilindro concentrico (2 mm di gioco, superficie continua). Pezzo da 11,7 a **14,6 g**, controlli invariati.
 
 ### Step 9 — Il telecomando della macchina
 
@@ -1340,8 +1341,44 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - **Decisione:** due passaggi **Ø 9** attraverso la parete superiore della forcella. Costano metà della battuta in su', che resta larga 14 mm sui 32 — ed è la battuta che non porta peso, perché la catena pende.
 - **Alternative scartate:** **lasciare solo l'albero da Ø 4** che c'era (passa una brugola da 3 e basta); **Ø 11 per una bussola vera** — impossibile a qualunque costo, perché a fermarla sono le guance della forcella, che non si possono togliere.
 
+
+**Aggiunto alle 11:55 — la pulizia del pezzo, su tre rilievi dell'utente.** Ha
+guardato l'STL nello slicer e ha segnato col rosso tre cose: il setto fra i due
+condotti dei fili era quasi sospeso; i fianchi avevano ancora i ritagli della
+maglia da cui la forcella e' tagliata; e in giro c'erano gradini e una
+rientranza su un lato solo della placchetta.
+
+Il metodo e' stato rovesciato. Invece di togliere le nicchie una per una ho
+calcolato l'**inviluppo della catena** (`profilo.py`): millimetro per
+millimetro lungo X, la quota piu' bassa che la prima maglia raggiunge girando
+da una battuta all'altra. Sotto quella linea si puo' riempire senza pensarci,
+perche' la catena non ci arriva mai; sopra non si tocca niente, perche' sopra
+c'e' lo snap. Riempiendo le tre bande -- i due fianchi e il setto -- tutti i
+ritagli spariscono in un colpo solo, e il setto arriva alla base.
+
+Poi la schiena: erano tre cose diverse (due contrafforti, il taglio di dietro
+della forcella, quello che restava della maglia) e fra l'una e l'altra si
+vedevano i gradini. Adesso **un piano solo a 45 gradi** (z = x + 366,5) taglia
+tutto, forcella compresa. Il valore e' il piu' basso che non intacca la
+battuta in su' del giunto, che sta a X -193,0 Z 170,9.
+
+Il gradino sopra ai cuscinetti e' diventato un **cilindro concentrico** di
+raggio 13 contro gli 11 del cuscinetto: 2 mm di gioco con una superficie
+continua invece che con uno scalino. Il punto piu' vicino passa da 3,20 a
+3,10 mm.
+
+Via la rientranza storta (era lo smusso del cavo, su un lato solo); al suo
+posto uno smusso da 1 mm uguale sui quattro lati della base. Il cavo, che ora
+trova una parete piena da 9 mm, passa da un **arco alla base** con la fessura
+per la fascetta subito davanti.
+
+Il pezzo passa da 11,7 a **14,6 g**. I controlli rifatti danno gli stessi
+numeri di prima: 0 mm3 con la macchina, 0 mm3 con la maglia a ogni grado da
+-11 a +32, 2,07 mm di gioco a fine corsa, albero libero O9 sopra tutte e
+quattro le viti.
+
 **File consegnati/modificati:**
-- `attacco-catena-carrelloX.step` e `.stl` — **consegnati**, versione 2
+- `attacco-catena-carrelloX.step` e `.stl` — **consegnati**, versione 3
 - `LEGGIMI-attacco-catena.md`, `attacco-solo.png`, `attacco-solo2.png`, `attacco-montato.png` — **consegnati**
 - `misure/cad-assieme.md` — nuova sezione con la cinematica del giunto, i giochi per angolo e l'avvertimento sul passo della griglia
 - fuori dal repo (scratchpad): `perno.py`, `rotazione.py`, `quanto.py`, `inviluppo.py`, `inter.py`, `vicini.py`, `controlli.py`, `costruisci.py` v2
