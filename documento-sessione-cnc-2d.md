@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 139
-**Ultimo aggiornamento:** 2026-11-28 19:10
+**Versione:** 140
+**Ultimo aggiornamento:** 2026-11-28 20:55
 
 ## Regole di co-editing
 
@@ -620,6 +620,8 @@ mano a mano che le misure arrivano):
 - [2026-11-27] **Due guardie che si mascherano a vicenda non si possono rompere una per volta.** La guardia `zitto` in `manda()` e quella in `battito()` difendono la stessa cosa: tolta una sola, il comportamento osservabile non cambia. Risolto con `piu`, l'arnese di `rompi.py` per le difese doppie.
 - [2026-11-27] **Il campo per i comandi liberi esiste, in fondo alla tab Log.** Detto all'utente che non c'era, cercandolo nella tab Manuale. C'è, e serve per i comandi di diagnosi (`$#`, `G10 L20 P1`).
 
+- [2026-11-28] **ATTACCO CARRELLO X ↔ CATENA, consegnato** (STEP + STL + viste): 71 × 41,4 × 28,5 mm, ~12,7 g. Base sulla placchetta con i 4 fori M4, tetto a sbalzo con **1,02 mm** sopra i cuscinetti, e la forcella femmina che **è geometria della maglia vera** invece di una sede ridisegnata. Passo della catena **misurato: 22,2** (libero fra 22,0 e 22,5). Interferenze con macchina e catena: **0 mm³**. **Da fare prima di montare:** spostare la prima maglia di Y −1,01 e Z +0,17, e avvitare le due viti di dietro prima di agganciare la catena. **Da decidere:** il tetto rende rigido il primo giunto per 40 mm.
+- [2026-11-28] **Le maglie della catena, nel CAD, sono mesh importate e non solidi** — vale per tutti i lavori futuri su quella catena: le quote nominali del giunto non esistono da nessuna parte, si misurano. Il volume della mesh (5666 mm³ → 7,2 g) concorda al 4% con la pesata reale (6,9 g a maglia).
 - [2026-11-28] **Pausa e Interrompi anche nella tab della stampa**, su richiesta dell'utente, lasciandoli in colonna. Si duplicano i **pulsanti**, non la regola: azione, etichetta e abilitazione stanno in `Jog` e i due posti le chiedono, perché l'etichetta non è costante («Pausa»/«Riprendi») e due copie della regola finirebbero per dire cose diverse sulla stessa macchina. Nella tab compaiono solo mentre quella stampa è in corso. Pagina v154, 411 mutazioni.
 - [2026-11-28] **Bug: la tab dell'ultima stampa non si poteva chiudere.** La × si accendeva e non faceva niente, perché `chiudi()` rifiutava `t === corrente` e `corrente` non si azzera a stampa finita. La condizione giusta è `viva()`. Chiudere una tab ancora riprendibile butta l'istantanea, e lo chiede prima. Segnalato dall'utente; il banco guardava solo che il pulsante fosse spento, e una mutazione NON VISTA l'ha detto. Pagina v153, 407 mutazioni.
 - [2026-11-28] **Bug vecchio, trovato provando la ripresa sulla strada vera: «Interrompi» finiva in «Interrotta da un errore».** `interrompi()` mette lo stato a «fermata» e poi `Api.svuota()` rifiuta la trentina di righe in coda; quei rifiuti arrivavano a `fallita()`. **Invisibile in modalità finta**, dove la coda di Api è sempre vuota — un banco che diceva la verità su una strada che la macchina non percorre. Corretto, e provato su un WebSocket finto che risponde con 40 ms di ritardo.
@@ -1355,6 +1357,11 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - **Alternative scartate:** il **cavo piatto sulla trave** — scartato dall'utente perché la catena stampata esiste, è provata e scorre bene, mentre il cavo piatto è un acquisto e un sistema di guida da inventare. La **mensola per l'ancoraggio a metà corsa** — scartata perché è una struttura nuova per risparmiare una dozzina di maglie.
 - **Da rivedere se:** la prova dello stesso disegno prima e dopo il montaggio mostra **passi persi** o un tracciato che non chiude. In quel caso il costo della massa sul carrello è reale e torna in gioco il cavo piatto, o una catena più leggera a sezione ridotta.
 
+- **Contesto:** l'attacco fra il carrello X e la catena va disegnato, e lo snap fra le maglie va replicato. Le maglie però nel CAD sono mesh importate, non solidi: le quote nominali del giunto non si possono leggere.
+- **Decisione:** **non ridisegnare lo snap.** Si cuce la mesh in un solido valido, si sposta la maglia indietro di un passo e se ne tiene la metà femmina, innestata sul corpo nuovo.
+- **Alternative scartate:** **ridisegnare il giunto misurando la mesh** — su un snap che deve flettere e tenere vuol dire indovinare decimi, e un errore si scopre a stampa fatta. **Chiedere all'utente un export solido della catena** — non ce l'ha: nel suo CAD quella catena è una mesh importata, quindi l'export non esiste.
+- **Da rivedere se:** la prima prova di stampa non aggancia. Allora il problema non è il metodo ma la stampa, e si guarda il gioco del giunto invece della geometria.
+
 - **Contesto:** una stampa che cade a tre quarti. Fino a oggi il programma si buttava via.
 - **Decisione:** **si riparte dall'inizio del tratto interrotto**, con un preambolo che ridichiara lo stato modale per intero, e due popup prima (azzeramento ai blocchi, conferma del foglio).
 - **Alternative scartate:** **ripartire dal punto esatto** — meno righe da rifare, ma la punta si appoggia ferma e lascia un segno visibile nel punto di giunzione. **Rigenerare un programma nuovo con solo la parte che manca** — avrebbe richiesto di tenere in vita il disegno e i fogli come erano al momento della stampa, cioè di impedire all'utente di toccare l'editor fino alla ripresa; l'istantanea delle righe già generate non dipende da niente che possa cambiare sotto. **Scrivere l'istantanea su disco** per sopravvivere a un ricaricamento della pagina — non fatto: la pagina non si ricarica da sola, e il caso per cui la funzione esiste è il riavvio della scheda, che la memoria della pagina se lo passa senza accorgersene.
@@ -1432,8 +1439,47 @@ Nella tab i comandi compaiono **solo mentre quella stampa è in corso** — in u
 
 **Quattro controlli nuovi, e quello che conta è il secondo:** che le due etichette dicano la stessa cosa, verificato nello stato di cambio penna, cioè l'unico in cui «Pausa» e «Riprendi» si distinguono. Più uno che l'Interrompi della tab **fermi davvero la stampa**: un pulsante collegato a niente supera tutti i controlli sull'aspetto, e lo si era appena visto con la × che si accendeva e non chiudeva.
 
+**Aggiunto alle 20:55 — il CAD: l'attacco fra il carrello X e la catena portacavi.** Consegnati STEP, STL e due viste. **71 × 41,4 × 28,5 mm, 10 008 mm³, ~12,7 g in PETG**, già in coordinate macchina: importato nell'assieme cade al suo posto.
+
+**Capacità nuova, da registrare perché cambia cosa si può chiedere:** installati **CadQuery / OpenCASCADE** nella sessione. Da qui si producono solidi veri — STEP e STL — e si fanno booleane contro la geometria dell'utente. Non più disegni di un pezzo: il pezzo.
+
+**Scoperta che ha deciso il metodo: le maglie della catena, nel CAD dell'utente, sono MESH.** `Part 1`, `Part 2`, `Part 3` sono gusci triangolati — una faccia tassellata, zero solidi. Lo è anche il file dei pezzi singoli. Il resto della macchina è B-rep regolare, placchetta compresa. L'utente le ha **importate** (il 3MF di MakerWorld) e nel CAD sono rimaste tali.
+
+**Conseguenza, ed è la decisione centrale: lo snap non si ridisegna.** La mesh si cuce in un guscio chiuso e valido (volume **5666 mm³**), quindi si può prendere la maglia vera, spostarla indietro di un passo nella posizione della maglia precedente, e tenerne la sola metà femmina. Quello che la prima maglia incontra non è una copia della sede: **è la sede**. Ridisegnare uno snap a mano su una geometria letta da una mesh sarebbe stato indovinare decimi su un giunto che deve flettere e tenere.
+
+**Un controllo incrociato che vale la pena tenere:** 5666 mm³ in PETG fanno **~7,2 g**, contro i **6,9 g** a maglia della pesata dell'utente. Il modello e il pezzo stampato concordano al 4%.
+
+**Le misure estratte dall'assieme** (tutte dal CAD, nessuna a occhio):
+
+| | |
+|---|---|
+| placchetta `attacco catena cavi` | 52 × 28 × 4, faccia superiore **Z 147,71** |
+| i suoi 4 fori | **Ø 4,2 → M4**, interasse **33,87 × 18,00** |
+| sommità dei quattro 608 del carrello | **Z 149,68**, cioè **2 mm SOPRA la placchetta** |
+| spazio libero fra le facce interne dei cuscinetti | **34 mm**, contro i **37** della catena |
+| maglia | 40 lunga, 37 larga, 23 alta; canale 27 × 15 con nervatura centrale |
+
+I due numeri in grassetto sono il motivo per cui la protezione non è un accessorio: la catena appoggiata sulla placchetta **sbatte** contro i cuscinetti, e non c'è modo di farla passare in mezzo — sborda di 1,5 mm per parte.
+
+**Il passo della catena è stato MISURATO, non dedotto.** Spostando una maglia contro una sua copia: compenetrazione **nulla fra 22,0 e 22,5**, crescente sotto (si schiacciano) e sopra 22,8 (vanno in battuta). Quel mezzo millimetro è il lasco del giunto. Scelto **22,2**, in mezzo.
+
+**Quattro errori miei, tutti trovati da un controllo e non dall'occhio:**
+
+1. **Un blocco aggiunto a mano dentro al volume della prima maglia**, 216 mm³. L'avevo messo per non lasciare in aria le due guance della forcella. Sostituito con 3,5 mm di corpo della maglia vera: due maglie consecutive non si compenetrano mai, per costruzione.
+2. **Il tetto copriva due delle quattro viti.** Montato, non ci si arrivava più con nessun attrezzo. Visto guardando il render, non leggendo il modello. Risolto con due passaggi Ø8 nel tetto — e resta la regola: **le due viti di dietro si mettono prima di agganciare la catena**.
+3. **Una compenetrazione fantasma di 139 mm³** fra forcella e maglia. Causa: la griglia di campionamento a passo 0,5 cadeva **esattamente** sulle facce che si toccano — il fondo della maglia e la sommità del tetto stanno tutti e due a Z 153,20 — e il conteggio delle traversate su un punto che sta sulla superficie risponde a caso. Passo di griglia non tondo e sparisce.
+4. **`carica()` tornava la ShapeTool lasciando morire il documento**, e l'albero dell'assieme risultava vuoto **senza nessun errore**: zero pezzi, nessuna eccezione. Il genere di guasto che si scambia per «il file non contiene niente».
+
+**E una strada abbandonata per lentezza:** le booleane e il classificatore di OpenCASCADE su una mesh da 6000 triangoli impiegano minuti per ogni prova — un ciclo di ricerca del passo sarebbe stato ore. Rifatto con un test punto-dentro-mesh scritto in numpy (raggio lungo +X, conteggio delle traversate, vettorizzato): **16 secondi** a prova. Lo stesso metodo serve ora per tutte le verifiche di interferenza.
+
+**Controlli sul pezzo finito:** compenetrazione con carrello, cuscinetti e placchetta **0 mm³**; con la prima maglia **0 mm³**; **1,02 mm** di gioco sotto il tetto sopra i cuscinetti; **un solo solido**, chiuso e valido; tutte e quattro le viti raggiungibili con una bussola da 7,2 mm.
+
+**Conseguenza sul movimento, da decidere con l'utente:** il tetto sta esattamente sotto alla catena, quindi **il primo giunto non può piegare verso il basso**. La catena parte rigida per i primi 40 mm e curva dal secondo giunto, che cade appena fuori dal tetto. Verso l'alto è libera. Accorciare il tetto scoprirebbe parte del cuscinetto di destra, cioè il motivo per cui esiste.
+
 **File consegnati/modificati:**
 
+- `attacco-catena-carrelloX.step` e `.stl` — **consegnati**: il pezzo, in coordinate macchina
+- `LEGGIMI-attacco-catena.md`, `attacco-solo.png`, `attacco-montato.png` — **consegnati**
 - `webui/js/jog.js` — azione, etichetta e abilitazione dei due comandi, in un posto solo
 - `webui/js/ripresa.js` — **nuovo**: il calcolo del punto di ripresa e del preambolo
 - `webui/tools/prova-ripresa.js` — **nuovo**: 20 controlli
