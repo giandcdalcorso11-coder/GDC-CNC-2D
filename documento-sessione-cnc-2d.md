@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 142
-**Ultimo aggiornamento:** 2026-11-29 11:55
+**Versione:** 143
+**Ultimo aggiornamento:** 2026-11-29 21:40
 
 ## Regole di co-editing
 
@@ -932,6 +932,7 @@ mano a mano che le misure arrivano):
 - [2026-11-29] **ATTACCO v2 CONSEGNATO:** 59,3 × 37,0 × 28,1 mm, **11,7 g** (prima 71 mm e 12,7 g). Due contrafforti a 45° copiati dai pezzi di inizio e fine della catena, mezzo aperto per il cavo; sede del barrotto eliminata; guance smussate a 45° sotto, così la stampa non vuole supporti. **La prima maglia provata a ogni grado da una battuta all'altra: 0 mm³ dappertutto.** Sopra tutte e quattro le viti un albero libero **Ø 9 mm**; Ø 11 sulle due davanti è impossibile, a fermarlo sono le guance della forcella.
 - [2026-11-29] **Il passo della griglia nelle prove di compenetrazione non deve essere tondo.** Con 0,25 o 0,5 i punti cadono esatti sulle facce che si toccano e la parità delle traversate risponde a caso: due falsi allarmi, da 20 e da 175 mm³, su casi che con 0,17 o 0,31 danno zero. Scritto in `misure/cad-assieme.md` perché vale per qualunque prova futura.
 - [2026-11-29] **Pulizia del pezzo su tre rilievi dell'utente (v3).** Il metodo che conta: invece di togliere le nicchie che la forcella si porta dietro dall'essere un pezzo di maglia tagliato, si **riempie tutto quello che sta sotto all'inviluppo della catena** (`profilo.py`) -- li' la catena non arriva mai, per costruzione. Spariscono tutte insieme, e il setto fra i due condotti arriva alla base. La schiena diventa **un piano solo a 45°**, che taglia anche la forcella; il gradino sopra ai cuscinetti diventa un cilindro concentrico (2 mm di gioco, superficie continua). Pezzo da 11,7 a **14,6 g**, controlli invariati.
+- [2026-11-29] **Pezzo di inizio catena: fori rifatti sulle asole della staffa (interasse 22,77).** Non simmetrici: spostati di 0,92 mm perche' la mezzeria della catena cada a Y −136,91 come sul carrello. Ha richiesto una nicchia da 3 mm nelle pareti del pezzo, obbligata: fra le pareti ci sono 27,00 mm netti e due teste M4 a quell'interasse ne vogliono 29,77. Misure delle asole in `misure/cad-assieme.md`.
 
 ### Step 9 — Il telecomando della macchina
 
@@ -1377,10 +1378,43 @@ numeri di prima: 0 mm3 con la macchina, 0 mm3 con la maglia a ogni grado da
 -11 a +32, 2,07 mm di gioco a fine corsa, albero libero O9 sopra tutte e
 quattro le viti.
 
+
+**Aggiunto alle 21:40 — il pezzo di inizio catena: i fori rifatti sulle asole
+della trave.** L'utente ha mandato lo STEP del pezzo di ancoraggio: va bene
+com'e', ma i suoi due fori (O4,50 a X locale +-7,00, interasse 14,00) sulle
+asole della staffa LL non ci cascano nemmeno di striscio.
+
+Misurate le asole: **due file, assi a Y -149,22 e -126,45, interasse 22,77**,
+larghe **4,60** con un occhiello O8,4 ogni 50 mm; lamiera 1,48 e sotto il
+vuoto, quindi il dado ci sta. Nel tratto stretto una M4 ha tre decimi per
+lato: in Y il bullone e' di fatto fisso. Tutto in `misure/cad-assieme.md`.
+
+**I fori nuovi non sono simmetrici, ed e' il punto.** A X locale **-12,30** e
+**+10,47**: interasse 22,77 come le asole, ma la coppia spostata di 0,92 mm
+verso -X. Con fori simmetrici i bulloni cadrebbero lo stesso nelle asole, ma
+il pezzo si posizionerebbe con la catena a Y -137,84 invece di -136,91 (la
+mezzeria fra i cuscinetti del carrello, dove sta l'altro capo). Quello 0,92 e'
+esattamente la correzione.
+
+**Una modifica non si e' potuta evitare, e non e' un capriccio.** Fra le facce
+interne delle due pareti del pezzo ci sono 27,00 mm netti; con interasse 22,77
+la testa di una M4 (O7) sborda di 2,32 da una parte e 0,47 dall'altra, e **non
+esiste nessuna posizione, nemmeno simmetrica, in cui le due teste ci stiano**
+(simmetrica ne servirebbe comunque 1,4 per lato). Quindi una nicchia da 3 mm
+su 5 di parete, lunga 8,5, passante in altezza perche' se si fermasse
+all'altezza della testa la chiave non arriverebbe. Cade dove le pareti sono
+due lastre lisce: lo snap sta all'altro capo del pezzo.
+
+Controlli: 0 mm3 con la staffa, i due gambi passano nei fori e nelle asole
+senza toccare, sopra ogni foro ci stanno testa O7, rondella O8, chiave O6 e
+bussola O8 per tutta l'altezza (O11 no, sul foro a -12,30), mezzeria montata
+Y -136,920 contro i -136,91 della catena sul carrello.
+
 **File consegnati/modificati:**
 - `attacco-catena-carrelloX.step` e `.stl` — **consegnati**, versione 3
 - `LEGGIMI-attacco-catena.md`, `attacco-solo.png`, `attacco-solo2.png`, `attacco-montato.png` — **consegnati**
-- `misure/cad-assieme.md` — nuova sezione con la cinematica del giunto, i giochi per angolo e l'avvertimento sul passo della griglia
+- `misure/cad-assieme.md` — due sezioni nuove: la cinematica del giunto (giochi per angolo, avvertimento sul passo della griglia) e **le asole della staffa LL**
+- `inizio-catena-fori-nuovi.step` / `.stl`, `inizio-catena-in-posizione.step`, `LEGGIMI-inizio-catena.md` — **consegnati**: il pezzo di inizio catena con i fori rifatti
 - fuori dal repo (scratchpad): `perno.py`, `rotazione.py`, `quanto.py`, `inviluppo.py`, `inter.py`, `vicini.py`, `controlli.py`, `costruisci.py` v2
 
 **Impatto su Vision/Pipeline:** Vision invariata. Pipeline: **Step 8** — tre note nuove. Spostate anche lì le **due note del 2026-11-28 sull'attacco e sulle mesh**, che erano finite sotto lo Step 4 (lo slicer) invece che sotto lo Step 8 (la meccanica): contenuto invariato, solo il posto.

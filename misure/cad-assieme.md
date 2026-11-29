@@ -201,3 +201,23 @@ della griglia non deve essere tondo**: con 0,25 o 0,5 i punti cadono esatti
 sulle facce che si toccano, dove la regola della parità delle traversate
 risponde a caso, e vengono fuori compenetrazioni da 20–175 mm³ che non
 esistono. Con 0,17, 0,23, 0,30 o 0,31 lo stesso identico caso dà zero.
+
+---
+
+## Le asole della staffa LL — 2026-11-29
+
+Servono per l'ancoraggio della catena portacavi, ma valgono per qualunque
+cosa si voglia avvitare sulla trave.
+
+| | |
+|---|---|
+| **due file di asole**, assi a | **Y −149,22** e **Y −126,45** |
+| **interasse** | **22,77 mm** |
+| larghezza dell'asola | **4,60 mm** (una M4 ha tre decimi di gioco per lato: in Y il bullone è di fatto fisso) |
+| occhiello tondo | **Ø 8,4**, uno ogni **50 mm** (centri a X 121,5 / 171,5 / …) |
+| tratto aperto attorno all'occhiello | 29,4 mm, p.es. da X 156,8 a 186,2 |
+| lamiera | **1,48 mm**, faccia superiore **Z 127,68**; sotto l'asola c'è il vuoto, il dado ci sta |
+| terza fila, sull'altra ala | asole 4,5 × 9,5 a Y −106,74, passo 25 in X |
+
+Con una M4 × 20 attraverso 3 mm di base stampata più 1,48 di lamiera
+restano 15,5 mm per rondella e dado.
