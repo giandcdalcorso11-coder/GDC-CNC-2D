@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 140
-**Ultimo aggiornamento:** 2026-11-28 20:55
+**Versione:** 141
+**Ultimo aggiornamento:** 2026-11-29 10:59
 
 ## Regole di co-editing
 
@@ -620,8 +620,6 @@ mano a mano che le misure arrivano):
 - [2026-11-27] **Due guardie che si mascherano a vicenda non si possono rompere una per volta.** La guardia `zitto` in `manda()` e quella in `battito()` difendono la stessa cosa: tolta una sola, il comportamento osservabile non cambia. Risolto con `piu`, l'arnese di `rompi.py` per le difese doppie.
 - [2026-11-27] **Il campo per i comandi liberi esiste, in fondo alla tab Log.** Detto all'utente che non c'era, cercandolo nella tab Manuale. C'è, e serve per i comandi di diagnosi (`$#`, `G10 L20 P1`).
 
-- [2026-11-28] **ATTACCO CARRELLO X ↔ CATENA, consegnato** (STEP + STL + viste): 71 × 41,4 × 28,5 mm, ~12,7 g. Base sulla placchetta con i 4 fori M4, tetto a sbalzo con **1,02 mm** sopra i cuscinetti, e la forcella femmina che **è geometria della maglia vera** invece di una sede ridisegnata. Passo della catena **misurato: 22,2** (libero fra 22,0 e 22,5). Interferenze con macchina e catena: **0 mm³**. **Da fare prima di montare:** spostare la prima maglia di Y −1,01 e Z +0,17, e avvitare le due viti di dietro prima di agganciare la catena. **Da decidere:** il tetto rende rigido il primo giunto per 40 mm.
-- [2026-11-28] **Le maglie della catena, nel CAD, sono mesh importate e non solidi** — vale per tutti i lavori futuri su quella catena: le quote nominali del giunto non esistono da nessuna parte, si misurano. Il volume della mesh (5666 mm³ → 7,2 g) concorda al 4% con la pesata reale (6,9 g a maglia).
 - [2026-11-28] **Pausa e Interrompi anche nella tab della stampa**, su richiesta dell'utente, lasciandoli in colonna. Si duplicano i **pulsanti**, non la regola: azione, etichetta e abilitazione stanno in `Jog` e i due posti le chiedono, perché l'etichetta non è costante («Pausa»/«Riprendi») e due copie della regola finirebbero per dire cose diverse sulla stessa macchina. Nella tab compaiono solo mentre quella stampa è in corso. Pagina v154, 411 mutazioni.
 - [2026-11-28] **Bug: la tab dell'ultima stampa non si poteva chiudere.** La × si accendeva e non faceva niente, perché `chiudi()` rifiutava `t === corrente` e `corrente` non si azzera a stampa finita. La condizione giusta è `viva()`. Chiudere una tab ancora riprendibile butta l'istantanea, e lo chiede prima. Segnalato dall'utente; il banco guardava solo che il pulsante fosse spento, e una mutazione NON VISTA l'ha detto. Pagina v153, 407 mutazioni.
 - [2026-11-28] **Bug vecchio, trovato provando la ripresa sulla strada vera: «Interrompi» finiva in «Interrotta da un errore».** `interrompi()` mette lo stato a «fermata» e poi `Api.svuota()` rifiuta la trentina di righe in coda; quei rifiuti arrivavano a `fallita()`. **Invisibile in modalità finta**, dove la coda di Api è sempre vuota — un banco che diceva la verità su una strada che la macchina non percorre. Corretto, e provato su un WebSocket finto che risponde con 40 ms di ritardo.
@@ -928,6 +926,11 @@ mano a mano che le misure arrivano):
 - [2026-11-28] **L'estremo fisso a metà corsa non vale per questa macchina, e la formula del documento lo dava per scontato.** `corsa/2 + π·R + 40` presuppone che la catena abbia **una corsia propria** fuori dalla sagoma spazzata dal carrello — mensola o canale, con una staffa che scavalca. Qui la catena corre sopra al carrello, nella sua stessa corsia: un ancoraggio a metà trave è un muro. Con l'estremo al capo la lunghezza è `distanza ancoraggio→carrello all'estremo più lontano + π·R + margine`, e quella distanza **non è la corsa**, perché la trave è lunga ~550 mm per una corsa di 253 e in mezzo c'è il tratto morto. È il motivo per cui 26 maglie sono giuste qui e sarebbero il doppio del necessario a mensola.
 - [2026-11-28] **Attacco al carrello X: quattro bulloni M3 passanti con dado, non una clip** — l'utente lo sta disegnando. L'ultima maglia prende tutta la forza, alternata, migliaia di volte per stampa; una clip tiene per precarico elastico e il **PETG scorre a freddo**, quindi il precarico cala da solo in qualche settimana senza annunciarlo, e un braccio di clip carica gli strati a sbucciatura. Se molla, la catena cade sul foglio a metà stampa. Specifica completa della staffa (rondelle, fori a rettangolo e spaziati lungo il tiro, appoggio di piano, accesso alle chiavi, asola per la fascetta, perno sfilabile) in `misure/cavi-box-e-alloggiamenti.md`.
 - [2026-11-28] **Pesata: 172 g** per 25 pezzi (manca la maglia d'attacco al carrello), cioè **6,9 g a maglia** e **0,31 g/mm** col passo stimato — che conferma lo 0,3 kg/m ricavato dal 3MF. Catena completa + staffa + bulloni ≈ **200 g**. **Ma al motore non arrivano 200 g:** ramo fisso fermo, ansa a metà velocità, solo il ramo attaccato al carrello alla velocità piena → **massa equivalente ~85 g** nel caso peggiore, ~20 nell'altro. Contro il bilancio del 2026-09-27 (carrello 290 g, **4,42 N** al pignone, accelerazione 200 mm/s²) accelerarli costa **0,017 N, lo 0,4% del disponibile**; il tetto di massa mobile è 3410 g contro ~1350 con due catene. **L'inerzia non è un vincolo, di un fattore cinquanta.** Quello che costa è il **tiro orizzontale dell'ansa appesa**: forza indipendente dall'accelerazione e **variabile lungo la corsa**, che senza encoder si manifesta come un disegno leggermente diverso da un lato e dall'altro, non come un passo perso secco. Momento di beccheggio ~20 N·mm contro i 324 di stallo: 6%, irrilevante. **Conseguenza: la staffa non va alleggerita** — 25 g non si vedono, una staffa che flette sotto il tiro costa allineamento.
+- [2026-11-28] **ATTACCO CARRELLO X ↔ CATENA, consegnato** (STEP + STL + viste): 71 × 41,4 × 28,5 mm, ~12,7 g. Base sulla placchetta con i 4 fori M4, tetto a sbalzo con **1,02 mm** sopra i cuscinetti, e la forcella femmina che **è geometria della maglia vera** invece di una sede ridisegnata. Passo della catena **misurato: 22,2** (libero fra 22,0 e 22,5). Interferenze con macchina e catena: **0 mm³**. **Da fare prima di montare:** spostare la prima maglia di Y −1,01 e Z +0,17, e avvitare le due viti di dietro prima di agganciare la catena. **Da decidere:** il tetto rende rigido il primo giunto per 40 mm.
+- [2026-11-28] **Le maglie della catena, nel CAD, sono mesh importate e non solidi** — vale per tutti i lavori futuri su quella catena: le quote nominali del giunto non esistono da nessuna parte, si misurano. Il volume della mesh (5666 mm³ → 7,2 g) concorda al 4% con la pesata reale (6,9 g a maglia).
+- [2026-11-29] **L'inclinazione al posto del tetto, su idea dell'utente.** Le due battute del giunto misurate sulle maglie vere: **−37,0° in giù e +6,0° in su**, 43° di corsa (tutto in `misure/cad-assieme.md`). Con la forcella in piano la maglia può scendere fino a −14° prima di arrivare a 1,5 mm dal cuscinetto: 23 gradi meno di quelli che il giunto le concede, ed è per questo che serviva un tetto. **Inclinando la forcella di 26°** la maglia gira fra −11° e +32° e a −11° — dove si appoggia da ferma — restano **2,07 mm** dal cuscinetto. Il tetto è stato tolto.
+- [2026-11-29] **ATTACCO v2 CONSEGNATO:** 59,3 × 37,0 × 28,1 mm, **11,7 g** (prima 71 mm e 12,7 g). Due contrafforti a 45° copiati dai pezzi di inizio e fine della catena, mezzo aperto per il cavo; sede del barrotto eliminata; guance smussate a 45° sotto, così la stampa non vuole supporti. **La prima maglia provata a ogni grado da una battuta all'altra: 0 mm³ dappertutto.** Sopra tutte e quattro le viti un albero libero **Ø 9 mm**; Ø 11 sulle due davanti è impossibile, a fermarlo sono le guance della forcella.
+- [2026-11-29] **Il passo della griglia nelle prove di compenetrazione non deve essere tondo.** Con 0,25 o 0,5 i punti cadono esatti sulle facce che si toccano e la parità delle traversate risponde a caso: due falsi allarmi, da 20 e da 175 mm³, su casi che con 0,17 o 0,31 danno zero. Scritto in `misure/cad-assieme.md` perché vale per qualunque prova futura.
 
 ### Step 9 — Il telecomando della macchina
 
@@ -1313,6 +1316,39 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - [2026-11-28] **Primo collaudo dell'utente sul PC: il server parte, ma un file col nome «Scultura “18” …» non si caricava.** Causa: nome del file in un'intestazione HTTP. Corretto (commit `30b596f`); vedi la voce di storico del 2026-11-28 15:50.
 
 ## Storico sessioni
+
+### [2026-11-29 10:59] (meccanica) L'inclinazione al posto del tetto: i cuscinetti li protegge la battuta del giunto
+
+**Riepilogo:** l'utente ha proposto di inclinare la forcella invece di coprire i cuscinetti con un tetto, sfruttando il limite meccanico di rotazione dei perni; misurate le due battute del giunto (−37° / +6°) l'inclinazione giusta risulta **26°**, e con quella la catena a fine corsa resta a **2,07 mm** dai cuscinetti — il tetto è sparito, l'attacco è sceso a 11,7 g e le viti davanti sono tornate accessibili.
+
+**Cosa è stato fatto:**
+
+- **Misurata la cinematica del giunto**, che prima non era nota. L'asse del perno non è stato indovinato: in una fetta Y che taglia la guancia il perno è un disco isolato, e il baricentro di un disco è il suo centro — viene X −183,000 Z 166,170, Ø 5,9. Poi una maglia fatta ruotare contro la precedente, grado per grado: **libera fino a −37,0°** (l'estremo lontano scende), **in battuta a +6,0°**. La battuta in giù è una faccia larga 31 mm, non uno spigolo.
+- **Calcolata l'inclinazione.** Il gioco della prima maglia dai cuscinetti 608 dipende solo dal suo angolo: 3,53 mm in piano, 1,51 a −14°, zero a −22°. Il giunto concede 37° di discesa, quindi la forcella va alzata di 37 − 11 = **26°** perché a fine corsa restino 2 mm.
+- **Rifatto il pezzo** (`costruisci.py` v2): forcella inclinata, tetto eliminato, due contrafforti a 45°, sede del barrotto via con tutto quello che stava sotto a Z 150,71, due passaggi Ø 9 per le viti davanti, guance smussate a 45° sotto perché sporgono dalla placchetta di 4,5 mm per lato e in piano sarebbero due mensole da stampare in aria.
+- **Verificato tutto l'arco di movimento, non solo la posizione di riposo:** la prima maglia provata a ogni grado da −11° a +32° contro il pezzo. 0 mm³ dappertutto, tranne i due gradi di battuta dove il contatto c'è per definizione. Con la macchina: 0 mm³, punto più vicino ai cuscinetti 3,20 mm.
+- **Riscritta la prova di compenetrazione** (`inter.py`): i triangoli vanno prima in una griglia grossolana sul piano perpendicolare al raggio, e ogni punto guarda solo quelli della sua cella. Su 60 000 punti a caso dà lo stesso identico risultato di prima in **0,1 s invece di 14** — senza quello la spazzata di sessanta angoli non sarebbe finita.
+- **Bug (vecchio, ritrovato): la griglia tonda inventa compenetrazioni.** *Sintomo:* due maglie montate al passo giusto risultavano compenetrate di 175 mm³ con passo 0,5 e di 20 mm³ con passo 0,25; con 0,17, 0,23, 0,30 o 0,31 lo stesso caso dà zero. *Causa:* i punti cadono esatti sulle facce che si toccano, dove la regola della parità delle traversate non ha una risposta. *Fix applicato:* mai un passo tondo, e la regola è ora scritta in `misure/cad-assieme.md` invece di stare solo in un commento.
+
+**Decisioni prese:**
+
+- **Contesto:** la catena è larga 37 mm e lo spazio fra i cuscinetti ne lascia 34, quindi sporge di 1,5 mm per lato proprio sopra di loro; lasciata libera di scendere ci casca dentro.
+- **Decisione:** **la protezione dei cuscinetti è cinematica, non una lamiera.** Si inclina la forcella di 26° e la catena si ferma sulla propria battuta, 2 mm sopra il cuscinetto. *Supera la decisione del 2026-11-28* (tetto a sbalzo con 1,02 mm di gioco), su proposta dell'utente.
+- **Alternative scartate:** **alzare il perno di 6 mm** invece di inclinare — funziona uguale ma il pezzo cresce di 6 mm in altezza e tutto lo sbalzo con lui, contro i 2,4 mm dell'inclinazione. **Tenere il tetto accorciato** — scopriva metà cuscinetto, cioè perdeva la ragione per cui esisteva.
+- **Da rivedere se:** la battuta in giù cede o si consuma (è PETG su PETG e ci pende sopra tutta la catena); o se le maglie che monta sono di un lotto diverso, perché i −37° sono misurati su **quella** mesh.
+- **Secondo contesto:** i bulloni davanti, a X −191,09, stanno sotto alla forcella.
+- **Decisione:** due passaggi **Ø 9** attraverso la parete superiore della forcella. Costano metà della battuta in su', che resta larga 14 mm sui 32 — ed è la battuta che non porta peso, perché la catena pende.
+- **Alternative scartate:** **lasciare solo l'albero da Ø 4** che c'era (passa una brugola da 3 e basta); **Ø 11 per una bussola vera** — impossibile a qualunque costo, perché a fermarla sono le guance della forcella, che non si possono togliere.
+
+**File consegnati/modificati:**
+- `attacco-catena-carrelloX.step` e `.stl` — **consegnati**, versione 2
+- `LEGGIMI-attacco-catena.md`, `attacco-solo.png`, `attacco-solo2.png`, `attacco-montato.png` — **consegnati**
+- `misure/cad-assieme.md` — nuova sezione con la cinematica del giunto, i giochi per angolo e l'avvertimento sul passo della griglia
+- fuori dal repo (scratchpad): `perno.py`, `rotazione.py`, `quanto.py`, `inviluppo.py`, `inter.py`, `vicini.py`, `controlli.py`, `costruisci.py` v2
+
+**Impatto su Vision/Pipeline:** Vision invariata. Pipeline: **Step 8** — tre note nuove. Spostate anche lì le **due note del 2026-11-28 sull'attacco e sulle mesh**, che erano finite sotto lo Step 4 (lo slicer) invece che sotto lo Step 8 (la meccanica): contenuto invariato, solo il posto.
+
+---
 
 ### [2026-11-28 15:50] (stampe) Primo collaudo sul PC: il nome del file con le virgolette curve bloccava lo strumento
 
