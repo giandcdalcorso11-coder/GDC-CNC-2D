@@ -151,3 +151,53 @@ Da confrontare quando arriverà la prossima versione, per vedere cosa si è moss
 | `staffa` (trave LL) | −353,70 … 196,30 | −164,84 … −97,74 | 104,18 … 127,68 |
 | `modulo tratto-pen pz1` | −235,98 … −156,88 | −201,11 … −159,81 | 31,68 … 107,48 |
 | `modulo tratto-pen pz2` | −224,08 … −185,48 | −222,88 … −186,38 | 26,68 … 81,68 |
+
+---
+
+## La catena portacavi: cinematica del giunto, misurata — 2026-11-29
+
+Le maglie della catena, nel CAD, sono **mesh importate**: non esistono quote
+nominali da nessuna parte, vanno misurate sulla geometria. Questi numeri sono
+stati ricavati muovendo una maglia contro una sua copia e cercando il primo
+grado (o il primo decimo di millimetro) in cui le due si compenetrano.
+
+| Grandezza | Valore | Come |
+|---|---|---|
+| ingombro di una maglia | 40 × 37 × 23 | vertici del STEP |
+| **passo** | **22,2 mm** | compenetrazione nulla fra 22,0 e 22,5; sotto si schiacciano, sopra 22,8 vanno in battuta. Mezzo millimetro è il lasco del giunto |
+| **asse del perno** | X −183,000 Z 166,170, direzione Y | in una fetta Y che taglia la guancia il perno è un disco isolato, e il baricentro di un disco è il suo centro |
+| diametro del perno | 5,9 mm | area del disco |
+| **battuta in giù** | **−37,0°** | libera fino a lì, poi la compenetrazione cresce di colpo |
+| **battuta in su** | **+6,0°** | contatto su tutta la larghezza del canale (Y −151,8 … −120,0) |
+| corsa totale | 43° | |
+| dove tocca, in giù | X −187,6 Z 154,5 (maglia non ruotata), faccia larga 31 mm | |
+| dove tocca, in su | X −190,0 Z 174,5 (maglia non ruotata), faccia larga 32 mm | |
+
+Il verso: **positivo = l'estremo lontano sale**. Dal carrello verso l'ancoraggio
+il giunto può solo scendere; verso l'alto va in battuta quasi subito.
+
+### Perché serve saperlo
+
+Il gioco fra la catena e i cuscinetti 608 del carrello (cilindri con l'asse
+lungo Y, centro X −178,02 Z 138,68 raggio 11, la coppia che conta a
+X −189,02 … −167,02) dipende solo dall'angolo della prima maglia:
+
+| angolo della maglia | gioco dal cuscinetto |
+|---|---|
+| 0° (orizzontale) | 3,53 mm |
+| −11° | 2,07 mm |
+| −14° | 1,51 mm |
+| −20° | 0,22 mm |
+| −22° | tocca |
+
+Da qui l'inclinazione di **26°** della forcella dell'attacco: 26 − 37 = −11, e
+a −11° la catena è ancora in aria di 2 mm. Più in basso non può andare perché
+il giunto è in battuta.
+
+### Un avvertimento sul metodo
+
+La prova di compenetrazione si fa a campionamento su griglia, e **il passo
+della griglia non deve essere tondo**: con 0,25 o 0,5 i punti cadono esatti
+sulle facce che si toccano, dove la regola della parità delle traversate
+risponde a caso, e vengono fuori compenetrazioni da 20–175 mm³ che non
+esistono. Con 0,17, 0,23, 0,30 o 0,31 lo stesso identico caso dà zero.
