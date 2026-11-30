@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 145
-**Ultimo aggiornamento:** 2026-11-30 10:59
+**Versione:** 146
+**Ultimo aggiornamento:** 2026-11-30 11:34
 
 ## Regole di co-editing
 
@@ -288,6 +288,7 @@ creare un giorno un altro repository chiamato `CNC-2D` sullo stesso account.
 - [2026-11-27] **Prova a vuoto, fatta dall'utente: il 7805 dell'ESP32 è già molto caldo dopo venti minuti a macchina FERMA, con lo SLICER nemmeno collegato.** È il carico più basso che vedrà mai: ESP32 associato al WiFi senza nessun client, ~100 mA, cioè ~0,7 W e ~45 °C sopra l'ambiente su una linguetta nuda da 62 °C/W. Sotto stampa si sale a 1,0÷1,8 W (65÷112 °C) con picchi a 2,8 W (~175 °C), contro una protezione termica a ~150 °C di giunzione.
 - [2026-11-27] **Due decisioni di questo Step risultavano prese e non sono mai state eseguite.** I due 7805 **non hanno dissipatore** — solo la linguetta del TO-220, che è il contenitore — mentre la decisione diceva «millefori saldata (sono la parte più calda e con più corrente)»; e il **ramo 12 V passa ancora dalla breadboard**, mentre la decisione diceva «morsetti a vite (un contatto di breadboard è dato per ~1 A e lì ne passano fino a 2)». Una decisione scritta e non eseguita è indistinguibile da una eseguita, per chi legge.
 - [2026-11-27] **Piano in tre passi, deciso:** (1) dissipatore su tutti e due i 7805 — una clip-on vale ~20 °C/W al posto di 62 e porta il salto da 112 a ~40 °C; (2) il disegno di sollecitazione (`webui/tools/sollecita.py`) come prova del nove, prima e dopo; (3) sostituzione con due moduli buck, già prevista nelle decisioni di questo Step come «l'upgrade».
+- [2026-11-30] **Dissipatori ordinati.** Kit da 10 alettati TO-220 con vite, dado, pad e boccola (8,99 euro, consegna il 1/12). Scelti sulla misura, non sul prezzo: la linguetta nuda sta sui 62 gradi/W, un alettato di quella taglia sui 18-20, e il ramo ESP32 a regime passa da +108 a +32 gradi sopra l'ambiente. **Nota di montaggio: la linguetta del 7805 e' GND** (pin 2), quindi niente pad isolante -- contatto diretto con pasta termica -- e i due dissipatori possono toccarsi fra loro, ma non il ramo 12 V. Alette verticali. Con questo la prima delle due decisioni scritte e mai eseguite esce dal limbo; restano i 100 nF e la morsettiera.
 - [2026-11-27] **I numeri che mancano per chiudere:** se i due L7805 abbiano un dissipatore; il 5 V dell'ESP32 misurato col tester durante la parte fitta di una stampa; e se, montati i ceramici, il guasto sparisce. **Rimedio già deciso il 2026-10-13 e mai eseguito: 100 nF su IN e OUT di ogni regolatore**, più uno in parallelo ai 100 µF sul VMOT di ogni driver. L'upgrade a switching (LM2596) era già previsto come passo successivo.
 
 ### Step 2 — Bring-up driver A4988 e motori (X/Y)
