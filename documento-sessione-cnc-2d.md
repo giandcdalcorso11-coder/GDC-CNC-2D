@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 143
-**Ultimo aggiornamento:** 2026-11-29 21:40
+**Versione:** 144
+**Ultimo aggiornamento:** 2026-11-30 08:55
 
 ## Regole di co-editing
 
@@ -933,6 +933,7 @@ mano a mano che le misure arrivano):
 - [2026-11-29] **Il passo della griglia nelle prove di compenetrazione non deve essere tondo.** Con 0,25 o 0,5 i punti cadono esatti sulle facce che si toccano e la parità delle traversate risponde a caso: due falsi allarmi, da 20 e da 175 mm³, su casi che con 0,17 o 0,31 danno zero. Scritto in `misure/cad-assieme.md` perché vale per qualunque prova futura.
 - [2026-11-29] **Pulizia del pezzo su tre rilievi dell'utente (v3).** Il metodo che conta: invece di togliere le nicchie che la forcella si porta dietro dall'essere un pezzo di maglia tagliato, si **riempie tutto quello che sta sotto all'inviluppo della catena** (`profilo.py`) -- li' la catena non arriva mai, per costruzione. Spariscono tutte insieme, e il setto fra i due condotti arriva alla base. La schiena diventa **un piano solo a 45°**, che taglia anche la forcella; il gradino sopra ai cuscinetti diventa un cilindro concentrico (2 mm di gioco, superficie continua). Pezzo da 11,7 a **14,6 g**, controlli invariati.
 - [2026-11-29] **Pezzo di inizio catena: fori rifatti sulle asole della staffa (interasse 22,77).** Non simmetrici: spostati di 0,92 mm perche' la mezzeria della catena cada a Y −136,91 come sul carrello. Ha richiesto una nicchia da 3 mm nelle pareti del pezzo, obbligata: fra le pareti ci sono 27,00 mm netti e due teste M4 a quell'interasse ne vogliono 29,77. Misure delle asole in `misure/cad-assieme.md`.
+- [2026-11-30] **In attesa della prova di stampa del pezzo di inizio catena.** Collaudo a calibro prima del montaggio: interasse **22,77**, e dal bordo al centro del foro **6,20** da un lato e **8,03** dall'altro — se vengono uguali il pezzo e' stampato specchiato. Se l'interasse e' giusto ma i bulloni fanno fatica, il foro passa da Ø 4,50 a Ø 4,70.
 
 ### Step 9 — Il telecomando della macchina
 
@@ -1409,6 +1410,24 @@ Controlli: 0 mm3 con la staffa, i due gambi passano nei fori e nelle asole
 senza toccare, sopra ogni foro ci stanno testa O7, rondella O8, chiave O6 e
 bussola O8 per tutta l'altezza (O11 no, sul foro a -12,30), mezzeria montata
 Y -136,920 contro i -136,91 della catena sul carrello.
+
+
+**Aggiunto il 2026-11-30 alle 08:55 — consegnato, e il controllo resta aperto.**
+Il pezzo di inizio catena e' in mano all'utente, che lo stampa e verifica se i
+fori cadono sulle asole. Il collaudo e' a calibro, prima ancora di montarlo:
+
+| cosa misurare | valore atteso |
+|---|---|
+| interasse fra i due fori | **22,77 mm** |
+| bordo del pezzo -> centro del foro vicino | **6,20 mm** da un lato, **8,03** dall'altro |
+
+I due numeri diversi sono la dissimmetria voluta: **se vengono uguali il pezzo
+e' stampato specchiato**, non e' il file a essere sbagliato. Se invece
+l'interasse e' giusto ma i bulloni fanno fatica e' il ritiro del PETG sul foro
+O4,50, e si porta a O4,70.
+
+Suggerito di infilare i bulloni dall'occhiello O8,4 (X 171,5) e far scorrere il
+pezzo, invece di cercare di centrarli nel tratto stretto da 4,60.
 
 **File consegnati/modificati:**
 - `attacco-catena-carrelloX.step` e `.stl` — **consegnati**, versione 3
