@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 144
-**Ultimo aggiornamento:** 2026-11-30 08:55
+**Versione:** 145
+**Ultimo aggiornamento:** 2026-11-30 10:59
 
 ## Regole di co-editing
 
@@ -933,6 +933,8 @@ mano a mano che le misure arrivano):
 - [2026-11-29] **Il passo della griglia nelle prove di compenetrazione non deve essere tondo.** Con 0,25 o 0,5 i punti cadono esatti sulle facce che si toccano e la parità delle traversate risponde a caso: due falsi allarmi, da 20 e da 175 mm³, su casi che con 0,17 o 0,31 danno zero. Scritto in `misure/cad-assieme.md` perché vale per qualunque prova futura.
 - [2026-11-29] **Pulizia del pezzo su tre rilievi dell'utente (v3).** Il metodo che conta: invece di togliere le nicchie che la forcella si porta dietro dall'essere un pezzo di maglia tagliato, si **riempie tutto quello che sta sotto all'inviluppo della catena** (`profilo.py`) -- li' la catena non arriva mai, per costruzione. Spariscono tutte insieme, e il setto fra i due condotti arriva alla base. La schiena diventa **un piano solo a 45°**, che taglia anche la forcella; il gradino sopra ai cuscinetti diventa un cilindro concentrico (2 mm di gioco, superficie continua). Pezzo da 11,7 a **14,6 g**, controlli invariati.
 - [2026-11-29] **Pezzo di inizio catena: fori rifatti sulle asole della staffa (interasse 22,77).** Non simmetrici: spostati di 0,92 mm perche' la mezzeria della catena cada a Y −136,91 come sul carrello. Ha richiesto una nicchia da 3 mm nelle pareti del pezzo, obbligata: fra le pareti ci sono 27,00 mm netti e due teste M4 a quell'interasse ne vogliono 29,77. Misure delle asole in `misure/cad-assieme.md`.
+- [2026-11-30] **STAMPATI TUTTI E DUE. Il pezzo di inizio catena e' giusto** (fori sulle asole, parola dell'utente: «perfetto»); **l'attacco al carrello X no: la prima maglia arriva sul cuscinetto.** I 2,07 mm calcolati erano nominali — gioco del perno, tolleranza di stampa e peso della catena se li mangiano. Due correzioni dell'utente, verificate ed eseguite nella **v4**: **placchetta da 3 a 9 mm** (alza di 6 tutto quello che ci sta sopra: gioco da 2,07 a **8,16 mm**, pezzo da 4,75 a 10,41 — **servono viti M4 da 25-30 invece che da 20**) e **4,0 mm di materiale all'estremo +X**, ottenuti stringendo di cinque gradi la corsa su cui si calcola l'inviluppo (da −11 a −6). Quei 4 mm sono **il massimo possibile li'**: la maglia da ferma passa 0,2 mm sopra. Tolti anche il gradino da 4,5 mm sulla schiena (erano due piani, 34° e 45°; adesso ne resta uno) e l'arco del cavo nel fianco.
+- [2026-11-30] **Verificata e scartata l'ipotesi delle maglie capovolte.** L'utente sospettava che la catena si innestasse sottosopra rispetto alla forcella. Misurato passo per passo: maglie uguali e traslate danno **0,0 mm³** a passo 21,8-22,2, capovolte e traslate non scendono mai sotto i **12 mm³**. La catena e' quella modellata. Quello che si osserva montando — bloccata sopra, libera sotto — era gia' nel modello: la battuta dura da 6° sta **sopra** e i 37° liberi **sotto**. L'errore della v3 non era il verso: era che in giu' la maglia non la fermava una battuta del giunto ma la **superficie di riempimento**, che essendo un inviluppo la tocca tangente. In `misure/cad-assieme.md`.
 - [2026-11-30] **In attesa della prova di stampa del pezzo di inizio catena.** Collaudo a calibro prima del montaggio: interasse **22,77**, e dal bordo al centro del foro **6,20** da un lato e **8,03** dall'altro — se vengono uguali il pezzo e' stampato specchiato. Se l'interasse e' giusto ma i bulloni fanno fatica, il foro passa da Ø 4,50 a Ø 4,70.
 
 ### Step 9 — Il telecomando della macchina
@@ -1429,12 +1431,69 @@ O4,50, e si porta a O4,70.
 Suggerito di infilare i bulloni dall'occhiello O8,4 (X 171,5) e far scorrere il
 pezzo, invece di cercare di centrarli nel tratto stretto da 4,60.
 
+
+**Aggiunto il 2026-11-30 alle 10:59 — stampati tutti e due, e la v4 dell'attacco.**
+
+Il pezzo di inizio catena e' **giusto**: i fori cadono sulle asole, l'utente lo
+da' per buono. Il collaudo a calibro qui sopra resta scritto come metodo, non
+serve piu' come verifica.
+
+L'attacco al carrello X invece **tocca i cuscinetti**, e questa e' una
+correzione a quanto scritto il 2026-11-29 in cima a questa voce: *non e' la
+battuta del giunto che protegge i cuscinetti*. A −11° la maglia non va in
+battuta sui −37: si appoggia di striscio sulla superficie di riempimento, che
+essendo calcolata come inviluppo la tocca tangente, e lascia **2,07 mm**
+nominali. Due millimetri, con il gioco del perno e il peso della catena, sulla
+macchina vera non ci sono.
+
+**Prima di toccare il pezzo ho verificato il suo sospetto**, perche' se fosse
+stato vero andava rifatta la forcella: le maglie si susseguono per **pura
+traslazione** (0,0 mm³ a passo 21,8-22,2 contro un minimo di 11,8 nell'ipotesi
+capovolta), quindi la forcella e' nel verso giusto. Ma **cio' che lui vede e'
+vero lo stesso**: la battuta dura da 6° e' quella di sopra e i 37° liberi sono
+di sotto, dove stanno i cuscinetti. Aveva ragione sul sintomo e sulla cura,
+non sulla causa.
+
+Le sue due correzioni, eseguite e misurate:
+
+| | v3 | v4 |
+|---|---|---|
+| placchetta | 3 mm | **9 mm** |
+| la maglia in battuta in giu' dista dal cuscinetto | 2,07 mm | **8,16 mm** |
+| il pezzo dista dal cuscinetto | 4,75 mm | **10,41 mm** |
+| materiale all'estremo +X (il «segno rosso») | — | **+3,95 / +3,98 mm** |
+| battuta in giu' | −11°, morde 1,8 mm³ | −10°, morde 6,2 mm³ |
+
+I 4 mm non sono un blocchetto appiccicato: sono la stessa superficie di prima,
+calcolata su una corsa piu' stretta (−6 invece di −11 gradi). Il conto dice che
+salgono **solo** all'estremo +X — +0,20 mm da X −194 a X −183,5, poi +3,45 e
++3,98 negli ultimi due millimetri — cioe' esattamente dove lui ha fatto il
+segno. **E 4 mm sono il massimo possibile:** la maglia ferma a 0° passa 0,2 mm
+sopra quella quota.
+
+**Il gradino cerchiato in verde era un errore vero.** La v3 diceva «la schiena
+e' un piano solo a 45 gradi» ma il poligono di taglio della forcella veniva a
+**34°** mentre quello delle nervature era a 45: si incontravano a X −203,5 con
+uno scalino di **4,5 mm**, per giunta a sbalzo. Adesso il piano e' uno solo e
+taglia tutto; misurata sul pezzo nuovo la schiena sale di 1,0 mm al millimetro
+da X −215 a X −194, nessun salto. Costa 8 mm di tetto dietro alla forcella: i
+due condotti restano aperti in cima, il che per infilare i fili e' un
+vantaggio, e la battuta in su' (X −193) e' intera.
+
+Tolti l'arco del cavo nel fianco (cerchiato in blu) e l'asola della fascetta
+che gli stava sopra.
+
+Controlli v4: 0 conflitti con la macchina, **0 mm³ sulla maglia da −9 a +31
+gradi**, bussola Ø9 libera su tutte e quattro le viti, un solido solo.
+**Da dire all'utente e scritto nel LEGGIMI: con la placchetta da 9 mm servono
+viti M4 da 25 o 30.**
+
 **File consegnati/modificati:**
-- `attacco-catena-carrelloX.step` e `.stl` — **consegnati**, versione 3
+- `attacco-catena-carrelloX.step` e `.stl` — **consegnati**, versione 3 e poi **versione 4**
 - `LEGGIMI-attacco-catena.md`, `attacco-solo.png`, `attacco-solo2.png`, `attacco-montato.png` — **consegnati**
-- `misure/cad-assieme.md` — due sezioni nuove: la cinematica del giunto (giochi per angolo, avvertimento sul passo della griglia) e **le asole della staffa LL**
+- `misure/cad-assieme.md` — due sezioni nuove: la cinematica del giunto (giochi per angolo, avvertimento sul passo della griglia) e **le asole della staffa LL**; piu' (2026-11-30) **«due millimetri non bastavano»** e **«le maglie NON si innestano capovolte»**
 - `inizio-catena-fori-nuovi.step` / `.stl`, `inizio-catena-in-posizione.step`, `LEGGIMI-inizio-catena.md` — **consegnati**: il pezzo di inizio catena con i fori rifatti
-- fuori dal repo (scratchpad): `perno.py`, `rotazione.py`, `quanto.py`, `inviluppo.py`, `inter.py`, `vicini.py`, `controlli.py`, `costruisci.py` v2
+- fuori dal repo (scratchpad): `perno.py`, `rotazione.py`, `quanto.py`, `inviluppo.py`, `inter.py`, `vicini.py`, `controlli.py`, `costruisci.py` v2; poi (v4) `quale.py` (quale ipotesi di catena), `corsa.py` (quanti millimetri valgono quanti gradi), `vicino.py`, `battuta.py`, `prova4.py`, `controlli4.py`
 
 **Impatto su Vision/Pipeline:** Vision invariata. Pipeline: **Step 8** — tre note nuove. Spostate anche lì le **due note del 2026-11-28 sull'attacco e sulle mesh**, che erano finite sotto lo Step 4 (lo slicer) invece che sotto lo Step 8 (la meccanica): contenuto invariato, solo il posto.
 

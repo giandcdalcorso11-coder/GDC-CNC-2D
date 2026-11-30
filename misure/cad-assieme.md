@@ -194,6 +194,43 @@ Da qui l'inclinazione di **26°** della forcella dell'attacco: 26 − 37 = −11
 a −11° la catena è ancora in aria di 2 mm. Più in basso non può andare perché
 il giunto è in battuta.
 
+### Verificato sulla stampa — 2026-11-30: due millimetri non bastavano
+
+Montato il pezzo sulla macchina, la prima maglia **arriva sul cuscinetto**. I
+2,07 mm della tabella qui sopra sono un numero nominale: il gioco del perno,
+la tolleranza di stampa e il peso della catena appesa se li mangiano. Due
+conseguenze da tenere a mente per i prossimi pezzi:
+
+- **sotto i 3 mm, su un accoppiamento stampato, non è un margine.** Qui si è
+  risolto alzando di 6 mm la placchetta dell'attacco (v4), che porta il gioco
+  a 8,16 mm;
+- **la battuta in giù non era una battuta del giunto, era il riempimento.** A
+  −11° la maglia non va in battuta sui −37°: si appoggia di striscio sulla
+  superficie di riempimento, che è calcolata come inviluppo e quindi la tocca
+  tangente. Una battuta tangente non tiene. Nella v4 l'inviluppo è calcolato
+  su cinque gradi in meno (−6 invece di −11) e la maglia morde 6 mm³ di
+  materiale invece di 1,8.
+
+### Le maglie NON si innestano capovolte — 2026-11-30
+
+Ipotesi venuta dal montaggio, verificata e scartata. Si prende una maglia, le
+si mette accanto la successiva e si misura la compenetrazione passo per passo
+nelle due ipotesi:
+
+| passo | maglia uguale, traslata | maglia capovolta e traslata |
+|---|---|---|
+| 21,4 | 20,6 mm³ | 63,3 mm³ |
+| 21,8 | **0,0 mm³** | 24,9 mm³ |
+| 22,2 | **0,0 mm³** | 15,8 mm³ |
+| 22,6 | 1,4 mm³ | 11,8 mm³ |
+| 23,0 | 7,2 mm³ | 13,2 mm³ |
+
+Le maglie si susseguono per **pura traslazione**: a passo giusto la
+compenetrazione è esattamente zero, nell'altra ipotesi non scende mai sotto i
+12 mm³. Quello che si osserva montando — bloccata sopra, libera sotto — non
+viene da un verso sbagliato: è la cinematica misurata qui sopra, con la
+battuta dura (6°) sopra e i 37° liberi sotto.
+
 ### Un avvertimento sul metodo
 
 La prova di compenetrazione si fa a campionamento su griglia, e **il passo
