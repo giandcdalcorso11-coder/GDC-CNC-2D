@@ -131,6 +131,7 @@ per i modelli 3D · **ritaglio** per le foto.
 | `magneti/testo_marker.py`, `magneti/piccoli_e_bianchi.py` | scritte per l'indelebile; i magneti piccoli e bianchi |
 | `logo_vettoriale.py` | primo motore del logo Antei a contorni; `fedele.py` ne riusa il tratteggio |
 | `testo.js` | scritte col font a tratto singolo |
+| `portachiavi.py` | Layer geometrico con catenina e anello (portachiavi): fette tagliate sulla mesh, parti nascoste tolte, maglie e anello disegnati; per le calotte dove la mappa di profondita' di `rilievo.py` riempiva di rumore le fette vicino al polo |
 | `penne.json` | colore e spessore di anteprima di ogni penna |
 
 I motori sono rimasti dove erano: `lavoro.py` li chiama, non li sostituisce.

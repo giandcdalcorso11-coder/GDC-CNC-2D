@@ -1,0 +1,6 @@
+{"nome": "portachiavi-volley",
+ "ingresso": {"tipo": "modello3d", "file": "palla_volley_mikasa_multicolor_con_nome.3mf", "vista": {"rz": 0, "rx": 20}},
+ "stile": "layer", "dettaglio": "medio",
+ "foglio": {"w": 148, "h": 210, "margine": 8},
+ "motore": "portachiavi.py (fette geometriche + catenina e anello disegnati)",
+ "opzioni": {"livelli": 20, "scala": "automatica (2,63)", "catenina": "5 maglie alternate taglio/faccia", "anello": "doppio, 26 mm", "penne": {"grigio": "fette", "nero": "sagoma, catenina, anello"}}}
