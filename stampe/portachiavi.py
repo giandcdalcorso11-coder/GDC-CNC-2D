@@ -34,6 +34,8 @@ def carica(percorso, escludi=('other',)):
     radice = z.read('3D/3dmodel.model').decode('utf-8')
     oggetti = {}
     VV, TT, n = [], [], 0
+    global OCCHIELLO
+    OCCHIELLO = None
     for m in re.finditer(r'<component ([^>]*)/>', radice):
         a = m.group(1)
         pth = re.search(r'p:path="/?([^"]+)"', a).group(1)
@@ -48,14 +50,25 @@ def carica(percorso, escludi=('other',)):
         corpo = re.search(r'<object id="%s"[^>]*>(.*?)</object>' % oid, testo, re.S).group(1)
         V = np.array(S.NUM.findall(corpo[corpo.index('<vertices>'):corpo.index('</vertices>')]), float).reshape(-1, 3)
         T = np.array(S.TRI.findall(corpo[corpo.index('<triangles>'):corpo.index('</triangles>')]), np.int64)
-        VV.append(V @ tr[:9].reshape(3, 3) + tr[9:])
+        W_ = V @ tr[:9].reshape(3, 3) + tr[9:]
+        if OCCHIELLO is None or W_[:, 2].max() > OCCHIELLO[:, 2].max():
+            OCCHIELLO = W_
+        VV.append(W_)
         TT.append(T + n)
         n += len(V)
     if not VV:
         sys.exit('nessuna parte nel modello')
     V, T = np.vstack(VV), np.vstack(TT)
-    V[:, :2] -= (V[:, :2].min(axis=0) + V[:, :2].max(axis=0)) / 2
+    centro = (V[:, :2].min(axis=0) + V[:, :2].max(axis=0)) / 2
+    OCCHIELLO[:, :2] -= centro
     return V, T
+
+
+def ruota(V, rz, rx):
+    a, b = np.radians(rz), np.radians(rx)
+    Rz = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+    Rx = np.array([[1, 0, 0], [0, np.cos(b), -np.sin(b)], [0, np.sin(b), np.cos(b)]])
+    return V @ Rz.T @ Rx.T
 
 
 def ruota_x(V, rx):
@@ -291,6 +304,153 @@ def costruisci(V, T, rx, livelli, scala, W, H, margine):
     return [mm(l) for l in grigio], [mm(l) for l in nero], s, (u1 - u0) * s, (v1 - v0) * s, len(sag)
 
 
+# ------------------------------------------------- versione "in movimento"
+
+def rot2(pts, ang, c=(0.0, 0.0)):
+    a = np.radians(ang)
+    R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+    P = np.asarray(pts, float)
+    return (P - c) @ R.T + c
+
+
+def bezier(P0, P1, P2, P3, n=600):
+    t = np.linspace(0, 1, n)[:, None]
+    P0, P1, P2, P3 = (np.array(p, float) for p in (P0, P1, P2, P3))
+    pts = (1 - t) ** 3 * P0 + 3 * (1 - t) ** 2 * t * P1 + 3 * (1 - t) * t ** 2 * P2 + t ** 3 * P3
+    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+    return pts, L
+
+
+def sul_percorso(pts, L, s):
+    i = min(np.searchsorted(L, s), len(L) - 1)
+    j = max(i - 1, 0)
+    k = min(i + 1, len(L) - 1)
+    d = pts[k] - pts[j]
+    return pts[i], d / (np.linalg.norm(d) or 1)
+
+
+def quasi_dritto(q, soglia=0.02):
+    """Tratto rettilineo: nelle fette gli archi sono sempre curvi, un tratto dritto e' un artefatto."""
+    P = np.array(q)
+    d = P[-1] - P[0]
+    L = np.linalg.norm(d)
+    if L < 1e-9:
+        return False
+    n = np.array([-d[1], d[0]]) / L
+    return np.abs((P - P[0]) @ n).max() / S.lunghezza(q) < soglia
+
+
+def palla_vista(V, T, rz, rx, livelli):
+    """Fette e sagoma della palla nella vista (u, v), e il punto del foro dell'occhiello."""
+    Vr = ruota(V, rz, rx)
+    vis = Visibilita(Vr, T)
+    zmin, zmax = V[:, 2].min(), V[:, 2].max()
+    passo = (zmax - zmin) / livelli
+    grigio, nero = [], []
+    for k in range(1, livelli):
+        for poly in fette(V, T, zmin + k * passo):
+            if len(poly) < 3:
+                continue
+            Pr = ruota(ricampiona(poly, 0.12), rz, rx)
+            for tr in tratti_visibili(Pr, vis.vede(Pr)):
+                q = [(p[0], p[2]) for p in tr]
+                if S.lunghezza(q) > 4.5 and not quasi_dritto(q):
+                    grigio.append(q)
+    nero.extend(vis.sagoma())
+    for poly in fette(V, T, zmin + 0.05):
+        Pr = ruota(ricampiona(poly, 0.12), rz, rx)
+        for tr in tratti_visibili(Pr, vis.vede(Pr, tol=0.6)):
+            q = [(p[0], p[2]) for p in tr]
+            if S.lunghezza(q) > 6:
+                nero.append(q)
+    oc = OCCHIELLO
+    alto = oc[:, 2].max()
+    c = oc[oc[:, 2] > alto - 1.0][:, :2].mean(axis=0)
+    foro = ruota(np.array([[c[0], c[1], alto - 2.0]]), rz, rx)[0]
+    return grigio, nero, (foro[0], foro[2])
+
+
+def maglia(c, ang, w, L, filo):
+    """Una maglia: ovale esterno (e interno se e' abbastanza larga), ruotata di `ang` gradi."""
+    est = rot2(ovale(0, 0, w, L, 48), ang) + c
+    linee = [est]
+    if w - 2 * filo > 0.7:
+        linee.append(rot2(ovale(0, 0, w - 2 * filo, L - 2 * filo, 48), ang) + c)
+    return linee, est
+
+
+def costruisci_mosso(V, T, rz, rx, roll, livelli, scala, W, H, margine, maglie=7):
+    grigio, nero, pivot = palla_vista(V, T, rz, rx, livelli)
+    pivot = np.array(pivot)
+    # la palla oscilla: ruota tutta attorno al foro
+    grigio = [rot2(l, roll, pivot).tolist() for l in grigio]
+    nero = [rot2(l, roll, pivot).tolist() for l in nero]
+
+    # percorso della catenina: una S che parte lungo l'asse della palla ruotata
+    su = np.array([-np.sin(np.radians(roll)), np.cos(np.radians(roll))])
+    P0 = pivot
+    P1 = P0 + 10.0 * su
+    P3 = P0 + np.array([12.0, 29.0])
+    P2 = P3 + np.array([-11.0, -9.0])
+    pts, Ls = bezier(P0, P1, P2, P3)
+    L, filo = 7.2, 0.8
+    s0, s1 = L / 2 - 0.8, Ls[-1] - (L / 2 - 1.5)
+    larghezze = [1.1, 3.8, 1.1, 3.2, 1.1, 3.6, 1.1, 3.0, 1.1][:maglie]
+    passo = (s1 - s0) / (maglie - 1)
+    linee_m, sagome = [], []
+    for i in range(maglie):
+        c, d = sul_percorso(pts, Ls, s0 + i * passo)
+        ang = np.degrees(np.arctan2(-d[0], d[1]))
+        ln, est = maglia(c, ang, larghezze[i], L, filo)
+        linee_m.append(ln)
+        sagome.append((larghezze[i] < 2.0, est))
+    # l'anello, inclinato: ellisse ruotata, il filo sul percorso e' la sua parte piu' vicina
+    _, dfin = sul_percorso(pts, Ls, Ls[-1])
+    psi = np.degrees(np.arctan2(-dfin[0], dfin[1])) - 90 + 25
+    a_, b_ = 13.0, 8.4
+    cen_loc = np.array([0.0, b_ - 0.75])
+    C = P3 + rot2([cen_loc], psi)[0] * 1.0
+    anello = []
+    for f in (1.0, 0.885, 0.77):
+        t = np.linspace(0, 2 * np.pi, 240)
+        e = np.column_stack([a_ * f * np.cos(t), b_ * f * np.sin(t)])
+        anello.append(rot2(e, psi) + C)
+
+    def nascondi(linee, coperte):
+        out = []
+        for ln in linee:
+            pp = ricampiona(ln, 0.12)
+            ok = np.ones(len(pp), bool)
+            for c in coperte:
+                ok &= ~dentro(c, pp)
+            out.extend(tratti_visibili(pp, ok, 4))
+        return out
+
+    strette = [e for stretta, e in sagome if stretta]
+    grigio = nascondi(grigio, strette[:1])
+    nero = nascondi(nero, strette[:1])
+    mag = []
+    for i, ln in enumerate(linee_m):
+        if sagome[i][0]:
+            mag.extend(l.tolist() for l in ln)
+        else:
+            vicine = [sagome[j][1] for j in (i - 1, i + 1) if 0 <= j < maglie and sagome[j][0]]
+            mag.extend(nascondi([l.tolist() for l in ln], vicine))
+    anello = nascondi([a.tolist() for a in anello], [sagome[-1][1]] if sagome[-1][0] else [])
+    nero += mag + anello
+
+    arr = np.array([p for g in (grigio, nero) for ln in g for p in ln])
+    u0, u1, v0, v1 = arr[:, 0].min(), arr[:, 0].max(), arr[:, 1].min(), arr[:, 1].max()
+    dw, dh = W - 2 * margine, H - 2 * margine
+    s = min(scala or 1e9, dw / (u1 - u0), dh / (v1 - v0))
+    ox = (W - (u1 - u0) * s) / 2 - u0 * s
+    oy = (H - (v1 - v0) * s) / 2 + v1 * s
+
+    def mm(ln):
+        return [(ox + p[0] * s, oy - p[1] * s) for p in ln]
+    return [mm(l) for l in grigio], [mm(l) for l in nero], s, (u1 - u0) * s, (v1 - v0) * s, 0
+
+
 def scrivi(percorso, grigio, nero, W, H):
     def gruppo(linee, col, sp, nome):
         righe = '\n'.join('<polyline points="%s"/>' % ' '.join('%.2f,%.2f' % tuple(p) for p in S.dirada(l, 0.02))
@@ -309,11 +469,16 @@ if __name__ == '__main__':
     ap.add_argument('--scala', type=float, default=0)
     ap.add_argument('--rx', type=float, default=20)
     ap.add_argument('--livelli', type=int, default=20)
+    ap.add_argument('--rz', type=float, default=0)
+    ap.add_argument('--roll', type=float, default=None, help='oscillazione della palla (gradi): con questo la catenina e\' a S')
     ap.add_argument('--foglio', default='148x210')
     ap.add_argument('--margine', type=float, default=8)
     a = ap.parse_args()
     W, H = (float(x) for x in a.foglio.split('x'))
     V, T = carica(a.modello)
-    g, n, s, w, h, ns = costruisci(V, T, a.rx, a.livelli, a.scala, W, H, a.margine)
+    if a.roll is None:
+        g, n, s, w, h, ns = costruisci(V, T, a.rx, a.livelli, a.scala, W, H, a.margine)
+    else:
+        g, n, s, w, h, ns = costruisci_mosso(V, T, a.rz, a.rx, a.roll, a.livelli, a.scala, W, H, a.margine)
     scrivi(a.uscita, g, n, W, H)
     print('scala %.2f  ingombro %.1f x %.1f mm  fette %d tratti  nero %d tratti' % (s, w, h, len(g), len(n)))

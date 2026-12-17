@@ -1,0 +1,6 @@
+Foglio 148 × 210 mm, margine 8 mm
+Ingombro 127.8 × 194.0 mm
+  livello #8a8a8a  spessore 0.30 mm  25 tratti  1.75 m  sovrapposizione 1.54×
+  livello #111111  spessore 0.35 mm  21 tratti  1.32 m  sovrapposizione 0.95×
+Sollevamenti di penna: 45 (+ i cambi penna fra livelli)
+ESITO: ok
