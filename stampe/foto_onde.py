@@ -76,11 +76,27 @@ if __name__ == '__main__':
 
     neri, grigi = [], []
     x = np.arange(W, dtype=float)
+    Mb, volti_det = M, []
+    if F.VOLTI is not None:
+        # volti: righe a mezzo passo, onda piu' corta, tono locale a scala piccola + tratti dei lineamenti
+        Mb = M & ~F.VOLTI
+        Mlf = F.tono_volto(L, F.VOLTI)
+        A_f = F.blur(np.clip((0.62 - Mlf) / 0.62, 0, 1) ** 1.2, lam * 0.18) * (passo * 0.46)
+        lam_f = lam * 0.5
+        for j, yc in enumerate(np.arange(passo / 4, H, passo / 2)):
+            iy = int(yc)
+            onda_f = np.sin(2 * np.pi * x / lam_f + j * 0.9)
+            for (a, b) in run(F.VOLTI[iy]):
+                if (b - a) * k < 1.2:
+                    continue
+                neri.append(list(zip(x[a:b], yc + A_f[iy, a:b] * onda_f[a:b])))
+        Dkf = np.where(F.VOLTI, F.blur(Mlf, 0.8) - F.blur(Mlf, 3.5), np.nan)
+        volti_det = [S.dirada(p, 0.35) for p in S.contorni(Dkf, -0.12) if S.lunghezza(p) > 12]
     for i, yc in enumerate(np.arange(passo / 2, H, passo)):
         iy = int(yc)
         fase = i * 0.9
         onda = np.sin(2 * np.pi * x / lam + fase)
-        for (a, b) in run(M[iy]):
+        for (a, b) in run(Mb[iy]):
             if (b - a) * k < 3:
                 continue
             xs = x[a:b]
@@ -101,6 +117,7 @@ if __name__ == '__main__':
     cielo_nuvole = np.minimum(np.minimum(R, G), B)
     nuvole = [S.dirada(p, 1.0) for p in S.contorni(F.blur(cielo_nuvole, 2.5), 170.0, salta_nan=False)
               if S.lunghezza(p) > 80]
+    contorni += volti_det
     neri = [S.dirada(p, 0.25) for p in neri]
     grigi = [S.dirada(p, 0.25) for p in grigi]
 

@@ -76,6 +76,7 @@ def locale(L, mask, r=22, forza=3.2):
 
 
 SOGGETTO = None     # maschera data a mano (vedi imposta_soggetto): se c'e', persone() la restituisce
+VOLTI = None        # maschera dei volti (ellissi date a mano), con piu' dettaglio
 SFONDO = 0.35       # peso dello sfondo quando c'e' un soggetto: 0 = niente, 1 = come le figure
 
 
@@ -98,13 +99,33 @@ def imposta_soggetto(rgb, poligono, offset=(0, 0)):
 
 def leggi_soggetto(argv, rgb, offset):
     """Opzioni `soggetto=x,y;x,y;...` (px della foto intera) e `sfondo=0.35`."""
-    global SFONDO
+    global SFONDO, VOLTI
+    ellissi = []
     for a in argv:
+        if a.startswith('volti='):
+            ellissi = [tuple(float(t) for t in q.split(',')) for q in a.split('=', 1)[1].split(';') if q]
         if a.startswith('soggetto='):
             pts = [tuple(float(t) for t in q.split(',')) for q in a.split('=', 1)[1].split(';') if q]
             imposta_soggetto(rgb, pts, offset)
         elif a.startswith('sfondo='):
             SFONDO = float(a.split('=')[1])
+    if ellissi:
+        from PIL import ImageDraw
+        H, W = rgb.shape[:2]
+        im = Image.new('L', (W, H), 0)
+        d = ImageDraw.Draw(im)
+        for cx, cy, rx, ry in ellissi:
+            cx, cy = cx - offset[0], cy - offset[1]
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=255)
+        VOLTI = (np.asarray(im) > 0) & persone(rgb)
+
+
+def tono_volto(L, mask):
+    """Luminosita' del volto stirata sul suo intervallo vero (5-95 percentile): la pelle e'
+    tutta a meta' strada fra chiaro e scuro, e solo cosi' i lineamenti escono dal grigio."""
+    v = blur(L, 0.9)
+    lo, hi = np.percentile(v[mask], [4, 96])
+    return np.clip((v - lo) / (hi - lo + 1e-6), 0, 1) ** 1.15
 
 
 def persone(rgb):
@@ -164,8 +185,20 @@ if __name__ == '__main__':
     M = persone(rgb)
     Ml = locale(blur(L, 1.2) / 255, M)
     ok = np.ones(L.shape, dtype=bool)
-    nero1 = viste.tratteggio(Ml, M, px(0.85), 0.55, 45)
-    nero2 = viste.tratteggio(Ml, M, px(0.85), 0.32, 135)
+    Mc = M & ~VOLTI if VOLTI is not None else M
+    nero1 = viste.tratteggio(Ml, Mc, px(0.85), 0.55, 45)
+    nero2 = viste.tratteggio(Ml, Mc, px(0.85), 0.32, 135)
+    volti_det = []
+    if VOLTI is not None:
+        # i volti: tratteggio fine e tono locale a scala piccola, piu' i tratti dei lineamenti
+        Mlf = tono_volto(L, VOLTI)
+        nero1 += viste.tratteggio(Mlf, VOLTI, px(0.5), 0.46, 45)
+        nero2 += viste.tratteggio(Mlf, VOLTI, px(0.5), 0.27, 135)
+        nero2 += viste.tratteggio(Mlf, VOLTI, px(0.5), 0.13, 0)
+        Dkf = np.where(VOLTI, blur(Mlf, 0.8) - blur(Mlf, 3.5), np.nan)
+        volti_det = [S.dirada(p, 0.35) for p in S.contorni(Dkf, -0.12) if S.lunghezza(p) > 12]
+        volti_det += [S.dirada(p, 0.5) for p in S.contorni(VOLTI.astype(float), 0.5, salta_nan=False)
+                      if S.lunghezza(p) > 25]
     contorni = [S.dirada(p, 0.7) for p in S.contorni(M.astype(float), 0.5, salta_nan=False)
                 if S.lunghezza(p) > 30]
     # dettagli interni: valli scure e sottili dentro le persone (bocca, mani, pieghe)
@@ -198,7 +231,7 @@ if __name__ == '__main__':
     open(uscita, 'w').write('\n'.join([
         '<svg xmlns="http://www.w3.org/2000/svg" width="%.2fmm" height="%.2fmm" viewBox="0 0 %.2f %.2f">'
         % (W * k, H * k, W * k, H * k),
-        g(GRIGIO, 0.3, grigi), g(NERO, 0.3, nero1 + nero2), g(NERO, 0.4, contorni + dettagli),
+        g(GRIGIO, 0.3, grigi), g(NERO, 0.3, nero1 + nero2), g(NERO, 0.4, contorni + dettagli + volti_det),
         '</svg>', '']))
     print('%d x %d px -> %.0f x %.0f mm; grigio %d, nero %d, contorni+dettagli %d' % (
         W, H, W * k, H * k, len(grigi), len(nero1) + len(nero2), len(contorni) + len(dettagli)))

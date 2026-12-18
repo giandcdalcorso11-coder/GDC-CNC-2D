@@ -239,6 +239,8 @@ def genera(s, tmp):
         if op.get('soggetto') and stile in ('onde', 'tratti'):
             sogg = ['soggetto=' + ';'.join('%g,%g' % tuple(q) for q in op['soggetto']),
                     'sfondo=%g' % op.get('sfondo', 0.35)]
+            if op.get('volti'):
+                sogg.append('volti=' + ';'.join('%g,%g,%g,%g' % tuple(q) for q in op['volti']))
         alt = min(Hf - 2 * mar, (W - 2 * mar) / aspetto(f, ritaglio))
         if stile == 'onde':
             passo, onda = ONDE[n]
