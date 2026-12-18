@@ -135,6 +135,17 @@ def tono_volto(L, mask):
     return np.clip((v - lo) / (hi - lo + 1e-6), 0, 1) ** 1.15
 
 
+def tono_uniforme(L, Tb, volti):
+    """Un solo tono per tutta la figura: quello del corpo, che sui volti sfuma (non di colpo)
+    in quello stirato sul volto. Niente bordo, niente 'lente': cambia solo il tono, non la
+    trama."""
+    w = blur(volti.astype(float), 10.0)
+    v = blur(L, 0.9)
+    lo, hi = np.percentile(v[volti], [4, 96])
+    Tf = np.clip((v - lo) / (hi - lo + 1e-6), 0, 1) ** 1.15
+    return (1 - w) * Tb + w * Tf
+
+
 def persone(rgb):
     if SOGGETTO is not None:
         return SOGGETTO
@@ -196,26 +207,24 @@ if __name__ == '__main__':
         # Si mescola la luminosita' vera: dove e' chiaro il tratteggio si calma.
         Ml = np.clip(0.4 * Ml + 0.6 * np.clip((blur(L, 1.5) / 255 - 0.12) / 0.78, 0, 1), 0, 1)
     ok = np.ones(L.shape, dtype=bool)
-    Mc = M & ~VOLTI if VOLTI is not None else M
-    nero1 = viste.tratteggio(Ml, Mc, px(0.85), 0.55, 45)
-    nero2 = viste.tratteggio(Ml, Mc, px(0.85), 0.32, 135)
     volti_det = []
     if VOLTI is not None:
-        # i volti: tratteggio fine e tono locale a scala piccola, piu' i tratti dei lineamenti
-        Mlf = tono_volto(L, VOLTI)
-        nero1 += viste.tratteggio(Mlf, VOLTI, px(0.5), 0.46, 45)
-        nero2 += viste.tratteggio(Mlf, VOLTI, px(0.5), 0.27, 135)
-        nero2 += viste.tratteggio(Mlf, VOLTI, px(0.5), 0.13, 0)
-        Dkf = np.where(VOLTI, blur(Mlf, 0.8) - blur(Mlf, 3.5), np.nan)
+        # trama uniforme su tutta la figura; cambia solo il tono, che sui volti si fa piu' fine
+        Ml = tono_uniforme(L, Ml, VOLTI)
+        nero1 = viste.tratteggio(Ml, M, px(0.62), 0.50, 45)
+        nero2 = viste.tratteggio(Ml, M, px(0.62), 0.30, 135)
+        nero2 += viste.tratteggio(Ml, M, px(0.62), 0.14, 0)
+        Dkf = np.where(M, blur(Ml, 0.8) - blur(Ml, 3.5), np.nan)
         volti_det = [S.dirada(p, 0.35) for p in S.contorni(Dkf, -0.12) if S.lunghezza(p) > 12]
-        volti_det += [S.dirada(p, 0.5) for p in S.contorni(VOLTI.astype(float), 0.5, salta_nan=False)
-                      if S.lunghezza(p) > 25]
+    else:
+        nero1 = viste.tratteggio(Ml, M, px(0.85), 0.55, 45)
+        nero2 = viste.tratteggio(Ml, M, px(0.85), 0.32, 135)
     contorni = [S.dirada(p, 0.7) for p in S.contorni(M.astype(float), 0.5, salta_nan=False)
                 if S.lunghezza(p) > 30]
     # dettagli interni: valli scure e sottili dentro le persone (bocca, mani, pieghe)
     Dk = blur(Ml, 1.0) - blur(Ml, 5.0)
     Dk = np.where(M, Dk, np.nan)
-    dettagli = [S.dirada(p, 0.7) for p in S.contorni(Dk, -0.14) if S.lunghezza(p) > 40]
+    dettagli = [] if VOLTI is not None else [S.dirada(p, 0.7) for p in S.contorni(Dk, -0.14) if S.lunghezza(p) > 40]
 
     # paesaggio, in grigio
     cielo_nuvole = np.minimum(np.minimum(R, G), B)
