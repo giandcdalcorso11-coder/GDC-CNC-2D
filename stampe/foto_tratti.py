@@ -75,7 +75,41 @@ def locale(L, mask, r=22, forza=3.2):
     return np.clip(0.5 + forza * (L - media) / (dev * 4 + 0.02), 0, 1)
 
 
+SOGGETTO = None     # maschera data a mano (vedi imposta_soggetto): se c'e', persone() la restituisce
+SFONDO = 0.35       # peso dello sfondo quando c'e' un soggetto: 0 = niente, 1 = come le figure
+
+
+def imposta_soggetto(rgb, poligono, offset=(0, 0)):
+    """Il soggetto e' il poligono (px della foto intera) senza il verde della vegetazione.
+    Serve quando le persone non si separano dallo sfondo per luminosita': qui lo sfondo
+    scuro e' fogliame, e la soglia di persone() lo prenderebbe tutto."""
+    global SOGGETTO
+    from PIL import ImageDraw
+    H, W = rgb.shape[:2]
+    im = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(im).polygon([(x - offset[0], y - offset[1]) for x, y in poligono], fill=255)
+    m = np.asarray(im) > 0
+    R, G, B = (rgb[..., i].astype(float) for i in range(3))
+    verde = (G > R + 5) & (G > B + 3)
+    m &= ~verde
+    m = blur(m.astype(float), 3.0) > 0.5
+    SOGGETTO = S.riempi_buchi(m)
+
+
+def leggi_soggetto(argv, rgb, offset):
+    """Opzioni `soggetto=x,y;x,y;...` (px della foto intera) e `sfondo=0.35`."""
+    global SFONDO
+    for a in argv:
+        if a.startswith('soggetto='):
+            pts = [tuple(float(t) for t in q.split(',')) for q in a.split('=', 1)[1].split(';') if q]
+            imposta_soggetto(rgb, pts, offset)
+        elif a.startswith('sfondo='):
+            SFONDO = float(a.split('=')[1])
+
+
 def persone(rgb):
+    if SOGGETTO is not None:
+        return SOGGETTO
     L = np.asarray(Image.fromarray(rgb).convert('L').filter(ImageFilter.GaussianBlur(1.6))).astype(float)
     m = L < SOGLIA_PERSONE
     # via i pezzi piccoli, chiudi i buchi
@@ -112,11 +146,14 @@ if __name__ == '__main__':
     foto, uscita = sys.argv[1], sys.argv[2]
     alt_mm = float(sys.argv[3]) if len(sys.argv) > 3 else 230.0
     img = Image.open(foto).convert('RGB')
+    OFF = (0, 0)
     for a in sys.argv[4:]:
         if a.startswith('ritaglio='):
             su, giu, sx, dx = (int(t) for t in a.split('=')[1].split(','))
             img = img.crop((sx, su, img.width - dx, img.height - giu))
+            OFF = (sx, su)
     rgb = np.asarray(img)
+    leggi_soggetto(sys.argv[4:], rgb, OFF)
     R, G, B = (rgb[..., i].astype(float) for i in range(3))
     L = np.asarray(img.convert('L')).astype(float)
     H, W = L.shape
@@ -150,6 +187,10 @@ if __name__ == '__main__':
     onde = viste.tratteggio(blur(L, 3) / 255, mare, px(1.6), 0.70, 0)
 
     grigi = nuvole + cont_col + inter + onde
+    if SOGGETTO is not None:
+        # niente paesaggio inventato: lo sfondo e' un tratteggio rado, piu' fitto dove e' piu' scuro
+        passo_s = max(2.0, 1.4 / max(SFONDO, 0.1))
+        grigi = viste.tratteggio(blur(L, 3) / 255, ~M, px(passo_s), 0.72, 0)
 
     def g(col, sw, linee):
         return ('<g fill="none" stroke="%s" stroke-width="%s" stroke-linecap="round" '

@@ -31,15 +31,18 @@ if __name__ == '__main__':
     alt_mm = float(sys.argv[3]) if len(sys.argv) > 3 and '=' not in sys.argv[3] else 230.0
     img = Image.open(foto).convert('RGB')
     passo_mm, onda_mm = 1.7, 2.6
+    OFF = (0, 0)
     for a in sys.argv[3:]:
         if a.startswith('ritaglio='):
             su, giu, sx, dx = (int(t) for t in a.split('=')[1].split(','))
             img = img.crop((sx, su, img.width - dx, img.height - giu))
+            OFF = (sx, su)
         elif a.startswith('passo='):
             passo_mm = float(a.split('=')[1])
         elif a.startswith('onda='):
             onda_mm = float(a.split('=')[1])
     rgb = np.asarray(img)
+    F.leggi_soggetto(sys.argv[3:], rgb, OFF)
     R, G, B = (rgb[..., i].astype(float) for i in range(3))
     L = np.asarray(img.convert('L')).astype(float)
     H, W = L.shape
@@ -52,12 +55,24 @@ if __name__ == '__main__':
     Ml = F.locale(F.blur(L, 1.2) / 255, M, r=26, forza=3.0)
     Lb = F.blur(L, 3) / 255
     # ampiezza, smussata lungo x perche' la riga non scatti da un picco all'altro
-    A_p = F.blur(np.clip((0.78 - Ml) / 0.78, 0, 1) ** 1.5, lam * 0.35) * (passo * 0.8)
+    T_p = Ml
+    if F.SOGGETTO is not None:
+        # con un soggetto scelto a mano le figure sono quasi tutte chiare (giacca, abito, pelle):
+        # il solo contrasto locale le riempirebbe di onde uguali, e i volti sparirebbero.
+        # Si mescola la luminosita' vera: dove e' chiaro l'onda si calma.
+        T_p = np.clip(0.45 * Ml + 0.55 * np.clip((F.blur(L, 1.5) / 255 - 0.12) / 0.78, 0, 1), 0, 1)
+    A_p = F.blur(np.clip((0.78 - T_p) / 0.78, 0, 1) ** 1.5, lam * 0.35) * (passo * 0.8)
     riva = 0.66 * H - (xx / W) * 0.12 * H
     colline = S.riempi_buchi((G - B > -14) & (yy < 0.43 * H) & ~M)
     mare = (yy > 0.36 * H) & (yy < riva) & ~colline & ~M
     fondo = (colline | mare)
+    if F.SOGGETTO is not None:
+        fondo = ~M       # tutto cio' che non e' soggetto, ma leggero: righe rade e onda piccola
     A_g = F.blur(np.clip(0.8 - Lb, 0, 1), lam * 0.5) * (passo * 0.5)
+    ogni = 1
+    if F.SOGGETTO is not None:
+        A_g = A_g * F.SFONDO / 0.5
+        ogni = max(1, int(round(1.0 / max(F.SFONDO, 0.1) / 1.4)))     # sfondo 0,35 -> una riga ogni 2
 
     neri, grigi = [], []
     x = np.arange(W, dtype=float)
@@ -71,7 +86,7 @@ if __name__ == '__main__':
             xs = x[a:b]
             ys = yc + A_p[iy, a:b] * onda[a:b]
             neri.append(list(zip(xs, ys)))
-        for (a, b) in run(fondo[iy]):
+        for (a, b) in (run(fondo[iy]) if i % ogni == 0 else []):
             if (b - a) * k < 6:
                 continue
             xs = x[a:b]

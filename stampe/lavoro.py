@@ -235,18 +235,22 @@ def genera(s, tmp):
                       + ['%s=%s' % (k_, v_) for k_ in ('escludi', 'taglia') for v_ in op.get(k_, [])]
                       + (['soglia=%g' % sg] if sg else []) + (['senza-pavimento'] if op.get('senza_pavimento') else []), env)
     elif stile in ('onde', 'poligoni', 'tratti'):
+        sogg = []
+        if op.get('soggetto') and stile in ('onde', 'tratti'):
+            sogg = ['soggetto=' + ';'.join('%g,%g' % tuple(q) for q in op['soggetto']),
+                    'sfondo=%g' % op.get('sfondo', 0.35)]
         alt = min(Hf - 2 * mar, (W - 2 * mar) / aspetto(f, ritaglio))
         if stile == 'onde':
             passo, onda = ONDE[n]
             log += esegui(['foto_onde.py', f, out, '%.1f' % alt] + rit
-                          + ['passo=%g' % op.get('passo', passo), 'onda=%g' % op.get('onda', onda)])
+                          + ['passo=%g' % op.get('passo', passo), 'onda=%g' % op.get('onda', onda)] + sogg)
         elif stile == 'poligoni':
             lato, st = POLIGONI[n]
             log += esegui(['foto_poligoni.py', f, out, '%.1f' % alt] + rit + ['lato=%g' % op.get('lato', lato)]
                           + (['senza-toni'] if op.get('senza_toni', st) else []))
         else:
             avvisi.append('«tratti» fa migliaia di trattini corti: poco adatto alla macchina (tanti sollevamenti)')
-            log += esegui(['foto_tratti.py', f, out, '%.1f' % alt] + rit)
+            log += esegui(['foto_tratti.py', f, out, '%.1f' % alt] + rit + sogg)
     elif stile == 'fedele':
         extra = ['%s=%s' % (k_, v_) if v_ is not True else k_ for k_, v_ in op.items()]
         log += esegui(['fedele.py', f, out, str(W), str(Hf), str(mar), str(n)] + extra)

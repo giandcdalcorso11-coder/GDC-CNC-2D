@@ -82,7 +82,7 @@ per i modelli 3D · **ritaglio** per le foto.
 - `testi`: sotto il disegno (`base` = riga su cui poggiano, in mm dal bordo alto). Se ci sono, il disegno
   si ferma 4 mm sopra la scritta più alta. Font a tratto singolo della macchina; `penna` da `penne.json`.
 - `opzioni` (tutte facoltative): `livelli`, `sigma`, `px`,
-  `oggetto` (`"object_4.model:1"`), `escludi`/`taglia` (liste `"x0,y0,x1,y1"`), `passo`/`onda`
+  `oggetto` (`"object_4.model:1"`), `soggetto` (poligono `[[x,y],...]` in px della foto intera: le figure da mettere in primo piano, senza il verde della vegetazione) e `sfondo` (0-1, peso dello sfondo, default 0,35) per Onde e Tratti, `escludi`/`taglia` (liste `"x0,y0,x1,y1"`), `passo`/`onda`
   (Onde), `lato`/`senza_toni` (Poligoni), `colori`/`riempimento` (Fedele); per **Linea**: `testo` (frazione dell'altezza da cui in giù è
   scritta), `blob`, `marker`, `sottile` (`fine`|`marker`), `esterno`, `testo_fine`.
 - `uscita`: cartella di destinazione (default `stampe/lavori/<nome>/`).

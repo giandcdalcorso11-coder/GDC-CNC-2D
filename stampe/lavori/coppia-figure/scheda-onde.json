@@ -1,0 +1,94 @@
+{
+  "nome": "coppia-onde-figure",
+  "ingresso": {
+    "tipo": "foto",
+    "file": "/tmp/claude-0/-home-user-CNC-2D/79fdd3c9-33aa-554c-8249-2db0e1442164/images/25.jpg",
+    "ritaglio": "790,444,40,100"
+  },
+  "stile": "onde",
+  "dettaglio": "dettagliato",
+  "foglio": {
+    "w": 148,
+    "h": 210,
+    "margine": 8
+  },
+  "testi": [],
+  "opzioni": {
+    "soggetto": [
+      [
+        72,
+        1556
+      ],
+      [
+        75,
+        1500
+      ],
+      [
+        95,
+        1320
+      ],
+      [
+        120,
+        1160
+      ],
+      [
+        170,
+        1060
+      ],
+      [
+        300,
+        1010
+      ],
+      [
+        335,
+        950
+      ],
+      [
+        345,
+        880
+      ],
+      [
+        400,
+        830
+      ],
+      [
+        470,
+        825
+      ],
+      [
+        540,
+        860
+      ],
+      [
+        570,
+        925
+      ],
+      [
+        640,
+        930
+      ],
+      [
+        720,
+        960
+      ],
+      [
+        790,
+        1100
+      ],
+      [
+        805,
+        1230
+      ],
+      [
+        790,
+        1400
+      ],
+      [
+        782,
+        1556
+      ]
+    ],
+    "sfondo": 0.35
+  },
+  "uscita": "/tmp/claude-0/-home-user-CNC-2D/79fdd3c9-33aa-554c-8249-2db0e1442164/scratchpad/co/onde3"
+}
