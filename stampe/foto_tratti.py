@@ -80,7 +80,7 @@ VOLTI = None        # maschera dei volti (ellissi date a mano), con piu' dettagl
 SFONDO = 0.35       # peso dello sfondo quando c'e' un soggetto: 0 = niente, 1 = come le figure
 
 
-def imposta_soggetto(rgb, poligono, offset=(0, 0)):
+def imposta_soggetto(rgb, poligono, offset=(0, 0), fuori=()):
     """Il soggetto e' il poligono (px della foto intera) senza il verde della vegetazione.
     Serve quando le persone non si separano dallo sfondo per luminosita': qui lo sfondo
     scuro e' fogliame, e la soglia di persone() lo prenderebbe tutto."""
@@ -89,6 +89,8 @@ def imposta_soggetto(rgb, poligono, offset=(0, 0)):
     H, W = rgb.shape[:2]
     im = Image.new('L', (W, H), 0)
     ImageDraw.Draw(im).polygon([(x - offset[0], y - offset[1]) for x, y in poligono], fill=255)
+    for buco in fuori:
+        ImageDraw.Draw(im).polygon([(x - offset[0], y - offset[1]) for x, y in buco], fill=0)
     m = np.asarray(im) > 0
     R, G, B = (rgb[..., i].astype(float) for i in range(3))
     verde = (G > R + 5) & (G > B + 3)
@@ -100,15 +102,20 @@ def imposta_soggetto(rgb, poligono, offset=(0, 0)):
 def leggi_soggetto(argv, rgb, offset):
     """Opzioni `soggetto=x,y;x,y;...` (px della foto intera) e `sfondo=0.35`."""
     global SFONDO, VOLTI
-    ellissi = []
+    ellissi, fuori, soggetto_pts = [], [], None
     for a in argv:
+        if a.startswith('fuori='):
+            fuori = [[tuple(float(t) for t in q.split(',')) for q in pol.split(';') if q]
+                     for pol in a.split('=', 1)[1].split('|') if pol]
         if a.startswith('volti='):
             ellissi = [tuple(float(t) for t in q.split(',')) for q in a.split('=', 1)[1].split(';') if q]
         if a.startswith('soggetto='):
             pts = [tuple(float(t) for t in q.split(',')) for q in a.split('=', 1)[1].split(';') if q]
-            imposta_soggetto(rgb, pts, offset)
+            soggetto_pts = pts
         elif a.startswith('sfondo='):
             SFONDO = float(a.split('=')[1])
+    if soggetto_pts:
+        imposta_soggetto(rgb, soggetto_pts, offset, fuori)
     if ellissi:
         from PIL import ImageDraw
         H, W = rgb.shape[:2]
@@ -184,6 +191,10 @@ if __name__ == '__main__':
 
     M = persone(rgb)
     Ml = locale(blur(L, 1.2) / 255, M)
+    if SOGGETTO is not None:
+        # figure chiare (camicia, abito): il solo contrasto locale ne amplifica la trama del tessuto.
+        # Si mescola la luminosita' vera: dove e' chiaro il tratteggio si calma.
+        Ml = np.clip(0.4 * Ml + 0.6 * np.clip((blur(L, 1.5) / 255 - 0.12) / 0.78, 0, 1), 0, 1)
     ok = np.ones(L.shape, dtype=bool)
     Mc = M & ~VOLTI if VOLTI is not None else M
     nero1 = viste.tratteggio(Ml, Mc, px(0.85), 0.55, 45)
