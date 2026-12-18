@@ -77,6 +77,7 @@ def locale(L, mask, r=22, forza=3.2):
 
 SOGGETTO = None     # maschera data a mano (vedi imposta_soggetto): se c'e', persone() la restituisce
 VOLTI = None        # maschera dei volti (ellissi date a mano), con piu' dettaglio
+TRAMA = 0.62        # passo del tratteggio sulle figure (mm) quando c'e' un soggetto: piu' alto = meno dettaglio
 SFONDO = 0.35       # peso dello sfondo quando c'e' un soggetto: 0 = niente, 1 = come le figure
 
 
@@ -101,7 +102,7 @@ def imposta_soggetto(rgb, poligono, offset=(0, 0), fuori=()):
 
 def leggi_soggetto(argv, rgb, offset):
     """Opzioni `soggetto=x,y;x,y;...` (px della foto intera) e `sfondo=0.35`."""
-    global SFONDO, VOLTI
+    global SFONDO, VOLTI, TRAMA
     ellissi, fuori, soggetto_pts = [], [], None
     for a in argv:
         if a.startswith('fuori='):
@@ -114,6 +115,8 @@ def leggi_soggetto(argv, rgb, offset):
             soggetto_pts = pts
         elif a.startswith('sfondo='):
             SFONDO = float(a.split('=')[1])
+        elif a.startswith('trama='):
+            TRAMA = float(a.split('=')[1])
     if soggetto_pts:
         imposta_soggetto(rgb, soggetto_pts, offset, fuori)
     if ellissi:
@@ -211,11 +214,12 @@ if __name__ == '__main__':
     if VOLTI is not None:
         # trama uniforme su tutta la figura; cambia solo il tono, che sui volti si fa piu' fine
         Ml = tono_uniforme(L, Ml, VOLTI)
-        nero1 = viste.tratteggio(Ml, M, px(0.62), 0.50, 45)
-        nero2 = viste.tratteggio(Ml, M, px(0.62), 0.30, 135)
-        nero2 += viste.tratteggio(Ml, M, px(0.62), 0.14, 0)
-        Dkf = np.where(M, blur(Ml, 0.8) - blur(Ml, 3.5), np.nan)
-        volti_det = [S.dirada(p, 0.35) for p in S.contorni(Dkf, -0.12) if S.lunghezza(p) > 12]
+        f = TRAMA / 0.62          # 1 = dettagliato; piu' alto: trama piu' rada, meno lineamenti minuti
+        nero1 = viste.tratteggio(Ml, M, px(TRAMA), 0.50, 45)
+        nero2 = viste.tratteggio(Ml, M, px(TRAMA), 0.30, 135)
+        nero2 += viste.tratteggio(Ml, M, px(TRAMA), 0.14, 0) if f < 1.6 else []
+        Dkf = np.where(M, blur(Ml, 0.8 * f) - blur(Ml, 3.5 * f), np.nan)
+        volti_det = [S.dirada(p, 0.35 * f) for p in S.contorni(Dkf, -0.12 * min(f, 1.6)) if S.lunghezza(p) > 12 * f * f]
     else:
         nero1 = viste.tratteggio(Ml, M, px(0.85), 0.55, 45)
         nero2 = viste.tratteggio(Ml, M, px(0.85), 0.32, 135)

@@ -53,6 +53,7 @@ LAYER = {-2: dict(livelli=5, px=400, sigma=7), -1: dict(livelli=8, px=480, sigma
 RILIEVO_SHOT = {-2: ('3', '8', ['essenziale'], None), -1: ('4', '6.5', ['essenziale'], None),
                 0: ('6', '5', ['essenziale'], None), 1: ('4', '2.2', [], None), 2: ('5', '2.2', [], None),
                 3: ('7', '1.8', [], 7.5), 4: ('9', '1.5', [], 6)}
+TRATTI_TRAMA = {-2: 2.4, -1: 1.7, 0: 1.2, 1: 0.88, 2: 0.62, 3: 0.5, 4: 0.42}   # passo del tratteggio sulle figure (mm), con `soggetto`
 ONDE = {-2: (4.5, 6.5), -1: (3.6, 5.3), 0: (2.8, 4.2), 1: (2.2, 3.4), 2: (1.7, 2.6), 3: (1.35, 2.1), 4: (1.1, 1.7)}   # passo, onda (mm)
 POLIGONI = {-2: (14, True), -1: (11.5, True), 0: (9, True), 1: (7, True), 2: (7, False), 3: (5.5, False), 4: (4.5, False)}  # lato (mm), senza-toni
 
@@ -254,7 +255,8 @@ def genera(s, tmp):
                           + (['senza-toni'] if op.get('senza_toni', st) else []))
         else:
             avvisi.append('«tratti» fa migliaia di trattini corti: poco adatto alla macchina (tanti sollevamenti)')
-            log += esegui(['foto_tratti.py', f, out, '%.1f' % alt] + rit + sogg)
+            log += esegui(['foto_tratti.py', f, out, '%.1f' % alt] + rit + sogg
+                          + (['trama=%g' % op.get('trama', TRATTI_TRAMA[n])] if sogg else []))
     elif stile == 'fedele':
         extra = ['%s=%s' % (k_, v_) if v_ is not True else k_ for k_, v_ in op.items()]
         log += esegui(['fedele.py', f, out, str(W), str(Hf), str(mar), str(n)] + extra)
