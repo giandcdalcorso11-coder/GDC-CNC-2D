@@ -1391,6 +1391,7 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 **Impatto su Vision/Pipeline:** nota nello Step 16.
 
 ---
+
 ### [2026-12-19 13:20] (meccanica + slicer) Una stampa pesante passa senza riavvii, e lo slicer la dichiara interrotta lo stesso
 
 **Riepilogo:** l'utente stampa un ritratto tratteggiato da 58 minuti su hardware mai toccato — dissipatori comprati ma non montati — e la macchina arriva in fondo senza riavviarsi: la pista termica dei 7805 si restringe ma non si chiude, e nello stesso schermo salta fuori un difetto diverso, lo slicer che dichiara interrotta una stampa finita.
