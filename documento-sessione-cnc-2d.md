@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 146
-**Ultimo aggiornamento:** 2026-11-30 11:34
+**Versione:** 147
+**Ultimo aggiornamento:** 2026-12-19 10:20
 
 ## Regole di co-editing
 
@@ -288,6 +288,7 @@ creare un giorno un altro repository chiamato `CNC-2D` sullo stesso account.
 - [2026-11-27] **Prova a vuoto, fatta dall'utente: il 7805 dell'ESP32 è già molto caldo dopo venti minuti a macchina FERMA, con lo SLICER nemmeno collegato.** È il carico più basso che vedrà mai: ESP32 associato al WiFi senza nessun client, ~100 mA, cioè ~0,7 W e ~45 °C sopra l'ambiente su una linguetta nuda da 62 °C/W. Sotto stampa si sale a 1,0÷1,8 W (65÷112 °C) con picchi a 2,8 W (~175 °C), contro una protezione termica a ~150 °C di giunzione.
 - [2026-11-27] **Due decisioni di questo Step risultavano prese e non sono mai state eseguite.** I due 7805 **non hanno dissipatore** — solo la linguetta del TO-220, che è il contenitore — mentre la decisione diceva «millefori saldata (sono la parte più calda e con più corrente)»; e il **ramo 12 V passa ancora dalla breadboard**, mentre la decisione diceva «morsetti a vite (un contatto di breadboard è dato per ~1 A e lì ne passano fino a 2)». Una decisione scritta e non eseguita è indistinguibile da una eseguita, per chi legge.
 - [2026-11-27] **Piano in tre passi, deciso:** (1) dissipatore su tutti e due i 7805 — una clip-on vale ~20 °C/W al posto di 62 e porta il salto da 112 a ~40 °C; (2) il disegno di sollecitazione (`webui/tools/sollecita.py`) come prova del nove, prima e dopo; (3) sostituzione con due moduli buck, già prevista nelle decisioni di questo Step come «l'upgrade».
+- [2026-12-19] **Una stampa pesante passa senza riavvii, su hardware NON modificato.** 58 min 03 s reali, 2041 tratti e 2041 alzate di penna (cioe' 4082 movimenti del servo, il ramo piu' caldo), 14011 mm disegnati. L'ESP32 **non si e' riavviato**: nel log c'e' `[MSG:INFO: Program End]`. E' il carico piu' pesante documentato finora e ha retto. **Non chiude lo Step, lo restringe:** uno scatto termico e' un guasto *marginale*, e fra il 27 novembre e oggi e' cambiata la stagione — qualche grado di ambiente in meno sposta una giunzione che stava a ridosso dei 150. Quattro cadute contro un passaggio non si annullano: dicono che il margine e' di pochi gradi, non che non c'e'. **I due numeri che chiudono restano gli stessi e costano zero:** il 5 V col tester durante la parte fitta, e la mano sul 7805 appena finita la stampa (se lo si tiene, la pista termica e' morta; se scotta, e' passata per il freddo di dicembre).
 - [2026-11-30] **Dissipatori ordinati.** Kit da 10 alettati TO-220 con vite, dado, pad e boccola (8,99 euro, consegna il 1/12). Scelti sulla misura, non sul prezzo: la linguetta nuda sta sui 62 gradi/W, un alettato di quella taglia sui 18-20, e il ramo ESP32 a regime passa da +108 a +32 gradi sopra l'ambiente. **Nota di montaggio: la linguetta del 7805 e' GND** (pin 2), quindi niente pad isolante -- contatto diretto con pasta termica -- e i due dissipatori possono toccarsi fra loro, ma non il ramo 12 V. Alette verticali. Con questo la prima delle due decisioni scritte e mai eseguite esce dal limbo; restano i 100 nF e la morsettiera.
 - [2026-11-27] **I numeri che mancano per chiudere:** se i due L7805 abbiano un dissipatore; il 5 V dell'ESP32 misurato col tester durante la parte fitta di una stampa; e se, montati i ceramici, il guasto sparisce. **Rimedio già deciso il 2026-10-13 e mai eseguito: 100 nF su IN e OUT di ogni regolatore**, più uno in parallelo ai 100 µF sul VMOT di ogni driver. L'upgrade a switching (LM2596) era già previsto come passo successivo.
 
@@ -623,6 +624,7 @@ mano a mano che le misure arrivano):
 
 - [2026-11-28] **Pausa e Interrompi anche nella tab della stampa**, su richiesta dell'utente, lasciandoli in colonna. Si duplicano i **pulsanti**, non la regola: azione, etichetta e abilitazione stanno in `Jog` e i due posti le chiedono, perché l'etichetta non è costante («Pausa»/«Riprendi») e due copie della regola finirebbero per dire cose diverse sulla stessa macchina. Nella tab compaiono solo mentre quella stampa è in corso. Pagina v154, 411 mutazioni.
 - [2026-11-28] **Bug: la tab dell'ultima stampa non si poteva chiudere.** La × si accendeva e non faceva niente, perché `chiudi()` rifiutava `t === corrente` e `corrente` non si azzera a stampa finita. La condizione giusta è `viva()`. Chiudere una tab ancora riprendibile butta l'istantanea, e lo chiede prima. Segnalato dall'utente; il banco guardava solo che il pulsante fosse spento, e una mutazione NON VISTA l'ha detto. Pagina v153, 407 mutazioni.
+- [2026-12-19] **Una stampa finita viene dichiarata interrotta, e stavolta non e' la macchina.** Il pannello dice «Interrotta da un errore alla riga 14528 di 14531» mentre nello stesso schermo l'avanzamento e' 100%, la macchina e' Idle e il log riporta `[MSG:INFO: Program End]`. Le righe 14528-14531 sono **l'epilogo** (`G4 P0.200`, `X5 Y5 F3000`, `Z0`, `M2`): il disegno era gia' finito, e le ultime righe erano in volo, quindi FluidNC le ha eseguite lo stesso mentre `fallita()` svuotava la coda. **Non e' il guasto di novembre** — li' la firma era codice 1006 piu' posizione azzerata, cioe' scheda riavviata; qui la scheda e' viva e dice Program End. **Causa non accertata:** serve il testo vero dell'`error:`, che `sender.js` scrive nel log (`Stampa interrotta alla riga N di M: <messaggio>`) e che non e' ancora stato letto. **Fix applicato: nessuno.**
 - [2026-11-28] **Bug vecchio, trovato provando la ripresa sulla strada vera: «Interrompi» finiva in «Interrotta da un errore».** `interrompi()` mette lo stato a «fermata» e poi `Api.svuota()` rifiuta la trentina di righe in coda; quei rifiuti arrivavano a `fallita()`. **Invisibile in modalità finta**, dove la coda di Api è sempre vuota — un banco che diceva la verità su una strada che la macchina non percorre. Corretto, e provato su un WebSocket finto che risponde con 40 ms di ritardo.
 - [2026-11-28] **La ripresa vale anche dopo un'interruzione volontaria**, con **un passo invece di due**: l'origine è intatta perché `interrompi()` non manda nessun reset. Il passo si salta guardando se l'azzeramento c'è **adesso**, non se la fermata era volontaria. I pulsanti stanno **nella tab della stampa**, non nella colonna dei controlli, e la ripresa **continua nella stessa tab** grazie a un numero di lavoro che la ripresa non fa crescere. Pagina v152, 26 controlli, 403 mutazioni.
 - [2026-11-28] **LA RIPRESA DI UNA STAMPA CADUTA**, pagina v151. `js/ripresa.js` rilegge il programma tenendo lo stato modale e restituisce da che riga ripartire più il **preambolo** che ridichiara G, X, Y, Z e F — necessario perché il G-code è modale per scelta (`gcode.js` emette solo quello che cambia, per stare nella flash) e una riga come `Y50` da sola non sa dove sta la X. Si torna all'**inizio del tratto** interrotto: a metà la punta lascia un segno, dall'inizio ripassa su una linea già tracciata. Due popup prima di ripartire: azzeramento ai blocchi (dopo un riavvio il `G92` non c'è più) e conferma che il foglio non si è mosso. Corretto per strada un difetto vecchio: **una caduta lasciava `azzerata` a vero**, col DRO che mostrava le coordinate di un'origine inesistente. `tools/prova-ripresa.js`, 20 controlli, di cui quello centrale esegue il programma ripreso contro l'originale provando a cadere su **ogni** riga. **Limite noto:** l'istantanea vive in memoria e un ricaricamento della pagina la porta via.
@@ -1322,6 +1324,33 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - [2026-11-28] **Primo collaudo dell'utente sul PC: il server parte, ma un file col nome «Scultura “18” …» non si caricava.** Causa: nome del file in un'intestazione HTTP. Corretto (commit `30b596f`); vedi la voce di storico del 2026-11-28 15:50.
 
 ## Storico sessioni
+
+### [2026-12-19 10:20] (meccanica + slicer) Una stampa pesante passa senza riavvii, e lo slicer la dichiara interrotta lo stesso
+
+**Riepilogo:** l'utente stampa un ritratto tratteggiato da 58 minuti su hardware mai toccato — dissipatori comprati ma non montati — e la macchina arriva in fondo senza riavviarsi: la pista termica dei 7805 si restringe ma non si chiude, e nello stesso schermo salta fuori un difetto diverso, lo slicer che dichiara interrotta una stampa finita.
+
+**Cosa e' stato fatto:**
+
+- **La prova.** 2041 tratti (6358 punti), 14011 mm disegnati, 3353 di spostamenti, **2041 alzate di penna**, foglio 150 x 180, penna nera 0,5. Stimati 35 min 34 s, reali **58 min 03 s** (+63%). L'ottimizzatore ha fatto il suo: spostamenti da 66296 a 3353 mm, 26 min 04 s risparmiati, calcolato in 90 ms. Il disegno e' uscito bene.
+- **Il punto che conta per lo Step 1:** niente riavvii, con 4082 movimenti del servo — che e' il ramo che dissipa 4,2 W — su un circuito identico a quello delle quattro cadute di fine novembre. **La conclusione onesta non e' «il problema non c'era»: e' «il margine e' di pochi gradi».** Un guasto termico e' marginale per definizione e dipende dall'ambiente, e fra il 27 novembre e il 19 dicembre l'ambiente e' cambiato. Un passaggio non annulla quattro cadute.
+- **Cosa resta da fare comunque:** montare i dissipatori. 1,75 W su una linguetta nuda fanno 108 gradi sopra l'ambiente, e sono fuori specifica a prescindere da chi ha causato il riavvio — oltre a far dipendere ogni diagnosi futura dal meteo. Quello che cade non e' il lavoro, e' l'urgenza.
+
+**Bug: una stampa finita dichiarata interrotta**
+
+**Sintomo:** nello stesso schermo, «Interrotta da un errore alla riga 14528 di 14531» e, due riquadri sopra, avanzamento 100% su 14531 righe, macchina Idle, mancante 0 s, e nel log `[MSG:INFO: Program End]`. Il disegno sul foglio e' completo.
+**Causa:** non accertata. Quello che si sa: le righe 14528-14531 sono l'epilogo (dwell, ritorno al punto home `X5 Y5`, `Z0`, `M2`), quindi l'errore e' arrivato **dopo** l'ultimo tratto; `fatte` conta le righe confermate, le ultime erano in volo e FluidNC le ha eseguite lo stesso. Il messaggio vero dell'`error:` e' nel log e non e' ancora stato letto.
+**Fix applicato:** nessuno — vedi Problemi aperti.
+
+**Problemi aperti:**
+
+- leggere nel log la riga rossa «Stampa interrotta alla riga 14528 di 14531: ...»: e' quella che dice se e' un fine corsa software su `X5 Y5`, un dwell o qualcosa dopo `M2`;
+- i due numeri dello Step 1 (5 V col tester, temperatura del 7805 a fine stampa);
+- la stima dei tempi e' corta del 63% su un disegno fitto. Cosmetico, ma da guardare.
+
+**Impatto su Vision/Pipeline:** Vision invariata. Pipeline: una nota nuova allo **Step 1** (la prova che restringe la pista termica) e una allo **Step 4** (il bug dell'epilogo).
+
+---
+
 
 ### [2026-11-29 10:59] (meccanica) L'inclinazione al posto del tetto: i cuscinetti li protegge la battuta del giunto
 
