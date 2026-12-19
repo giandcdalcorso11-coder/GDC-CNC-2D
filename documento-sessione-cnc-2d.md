@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 151
-**Ultimo aggiornamento:** 2026-12-19 17:30
+**Versione:** 152
+**Ultimo aggiornamento:** 2026-12-19 18:20
 
 ## Regole di co-editing
 
@@ -941,6 +941,10 @@ mano a mano che le misure arrivano):
 - [2026-11-30] **STAMPATI TUTTI E DUE. Il pezzo di inizio catena e' giusto** (fori sulle asole, parola dell'utente: «perfetto»); **l'attacco al carrello X no: la prima maglia arriva sul cuscinetto.** I 2,07 mm calcolati erano nominali — gioco del perno, tolleranza di stampa e peso della catena se li mangiano. Due correzioni dell'utente, verificate ed eseguite nella **v4**: **placchetta da 3 a 9 mm** (alza di 6 tutto quello che ci sta sopra: gioco da 2,07 a **8,16 mm**, pezzo da 4,75 a 10,41 — **servono viti M4 da 25-30 invece che da 20**) e **4,0 mm di materiale all'estremo +X**, ottenuti stringendo di cinque gradi la corsa su cui si calcola l'inviluppo (da −11 a −6). Quei 4 mm sono **il massimo possibile li'**: la maglia da ferma passa 0,2 mm sopra. Tolti anche il gradino da 4,5 mm sulla schiena (erano due piani, 34° e 45°; adesso ne resta uno) e l'arco del cavo nel fianco.
 - [2026-11-30] **Verificata e scartata l'ipotesi delle maglie capovolte.** L'utente sospettava che la catena si innestasse sottosopra rispetto alla forcella. Misurato passo per passo: maglie uguali e traslate danno **0,0 mm³** a passo 21,8-22,2, capovolte e traslate non scendono mai sotto i **12 mm³**. La catena e' quella modellata. Quello che si osserva montando — bloccata sopra, libera sotto — era gia' nel modello: la battuta dura da 6° sta **sopra** e i 37° liberi **sotto**. L'errore della v3 non era il verso: era che in giu' la maglia non la fermava una battuta del giunto ma la **superficie di riempimento**, che essendo un inviluppo la tocca tangente. In `misure/cad-assieme.md`.
 - [2026-11-30] **In attesa della prova di stampa del pezzo di inizio catena.** Collaudo a calibro prima del montaggio: interasse **22,77**, e dal bordo al centro del foro **6,20** da un lato e **8,03** dall'altro — se vengono uguali il pezzo e' stampato specchiato. Se l'interasse e' giusto ma i bulloni fanno fatica, il foro passa da Ø 4,50 a Ø 4,70.
+- [2026-12-19] **PERCORSO DELLA CATENA Y DECISO: fuori dal bordo destro della tavola.** Il vincolo non era quello che si pensava. Spazzando l'assieme mobile su tutta la corsa (238,1 mm) il portale occupa **X −353,7 … 198,0** — 233,8 contando la catena X — a **ogni quota da Z 7,8 a 176, perché il carrello Y avvolge la rotaia e scende fino a Z 10,8**. La tavola va da −493,7 a 206,3, quindi restano **140 mm liberi a sinistra e 8,3 a destra**: sotto la trave, a destra, non c'è spazio a nessuna altezza. **Correzione a un numero del documento misure:** l'ansa di *questa* catena è **93 mm**, non 72 — i 72 erano della catena che si sarebbe progettata (passo 16, R 30); qui passo 22,2, maglia alta 23 e R 35 ricavato dalla battuta di 37° danno 2R + 23 = 93. Sopra la cremagliera Y ce ne sono 35,8: un terzo. **Serve ~480 mm di catena, cioè 22 maglie**, con l'ansa che spazza da Y −171 a −52. **Due cose da costruire:** un **listello lungo ~385 mm** avvitato di costa al bordo destro (sotto i tre quarti della catena non c'è tavola: 8,3 mm appoggiati, 28,7 nel vuoto — non è un extra, è il pavimento), e la **staffa sul carrello Y**. Il capo fisso invece non è un pezzo nuovo: è il pezzo di inizio catena già stampato, avvitato alla tavola. **Da verificare con gli occhi prima di stampare:** il blocco di fine corsa Y arriva a X 197,2 e la catena comincia a 198,0 — **otto decimi**.
+- [2026-12-19] **La staffa si attacca alle due viti lunghe dei cuscinetti sotto al carrello**, idea dell'utente. Sono distanziate **lungo Y**, cioè lungo la direzione del tiro, che è la disposizione che oppone qualcosa al momento di ribaltamento, e non apre fori nuovi su un pezzo che tiene i cuscinetti. Vincolo di montaggio: **non vanno allentate** — tengono il precarico dei cuscinetti sulla rotaia — la staffa si infila sul gambo che sporge e si blocca con un dado suo. **Quelle viti nel CAD non esistono:** sondata la faccia esterna del carrello a 0,6 mm, la trova piena. Servono cinque misure dall'utente (interasse, diametro e gambo sporgente, altezza dell'asse dal piano, distanza dal bordo destro) più le due della catena mai prese col calibro (passo su dieci maglie, altezza esterna della U in battuta). **In attesa di quelle.**
+- [2026-12-19] **Ordine dei lavori deciso, e non è quello che sembrava.** L'utente chiedeva se partire dalla catena Y, dalla PCB, dai cavi o dal monitoraggio delle temperature nello slicer. Prima di tutti e quattro vengono **i 7805**, perché dissipatori e morsetti **cambiano l'ingombro fisico del circuito**: disegnare la PCB o tagliare i cavi a misura prima vuol dire rifarli. Poi la **catena Y**, perché finché metà del percorso non esiste un cavo non si taglia a misura. I **cavi** dopo. La **PCB** non adesso: non si disegna prima di sapere come entrano i fili, e quella informazione la danno i cavi. Il **monitoraggio nello slicer** per ultimo — mettere in pausa la stampa quando i regolatori scottano è un'impalcatura attorno a un guasto che costa due euro togliere.
+- [2026-12-19] **Se si farà la PCB, è il momento di togliere i 7805.** La PCB risolve davvero **la caduta sui 12 V** (giunti saldati al posto di contatti a frizione) ma **non il calore**: un lineare brucia `(12 − 5) × I` su qualunque supporto, e una buona piazzola di rame vale 35÷40 °C/W contro i 19 di un alettato da nove euro. Due moduli buck al posto loro dissipano ~0,2 W invece di 1,75 e 4,2: il problema termico non si risolve, **sparisce**. In più un buck regola finché l'ingresso sta sopra ~6 V contro i 7 di un 7805, quindi l'ESP32 non andrebbe più in brownout anche se la caduta restasse — con un dettaglio controintuitivo da ricordare: il buck assorbe **potenza** costante, quindi se i 12 V calano la corrente *sale* e la caduta peggiora di suo; sono i 5 V a restare fermi, ed è quello che conta. L'upgrade a switching era già previsto nelle decisioni dello Step 1 come «il passo successivo».
 
 ### Step 9 — Il telecomando della macchina
 
@@ -1416,7 +1420,33 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - i due numeri dello Step 1 (5 V col tester, temperatura del 7805 a fine stampa);
 - la stima dei tempi e' corta del 63% su un disegno fitto. Cosmetico, ma da guardare.
 
-**Impatto su Vision/Pipeline:** Vision invariata. Pipeline: una nota nuova allo **Step 1** (la prova che restringe la pista termica) e una allo **Step 4** (il bug dell'epilogo).
+
+**Aggiunto il 2026-12-19 alle 18:20 — il resto della giornata: dissipatori montati, catena Y decisa, un registro perso.**
+
+**I dissipatori, montati, e il conto che aveva ragione.** Stessa prova del 27 novembre ripetuta identica — macchina ferma, slicer scollegato, venti minuti, il dito. Prima: «molto caldo», cioè i **+45 °C** previsti a 0,7 W su una linguetta nuda da 62 °C/W. Dopo: «tiepido», cioè i **+13** previsti con un alettato da ~19. Due previsioni quantitative confermate da una prova qualitativa, e sono lontane abbastanza che la mano le distingue. Il regolatore del servo è a temperatura ambiente, ed è atteso: a macchina ferma il servo non consuma, quindi quella lettura non dice niente sul suo ramo. Montaggio con kit isolante completo, quindi **dissipatori flottanti, non a massa**; alette verticali e libere. **Vale la pena ricordare perché la prova a vuoto conta:** se il modello regge dove si può misurare col dito, regge anche sotto carico dove misurare è scomodo — il ramo ESP32 passa da +108 a +32 gradi a regime e da +174 a +50 sui picchi.
+
+**Il registro delle stampe si perde, e il caso di ieri lo ha dimostrato.** Il testo vero dell'`error:` della stampa del 18 dicembre **non si è potuto leggere**: la tab stampa tiene 400 righe dentro il proprio oggetto e `chiudi()` le butta; la tab Log ne tiene 800 in memoria e se ne vanno al ricaricamento della pagina. Nessuna delle due è salvata, e non c'è un pulsante per scaricarle. In un programma il cui mestiere è diagnosticare guasti che capitano una volta ogni tre ore è un buco, ed è **rimandato su decisione dell'utente**.
+
+**Decisioni prese:**
+
+- **Contesto:** la catena Y deve passare da qualche parte, e il documento misure dava per buono «sulla tavola di fianco alla rotaia».
+  **Decisione:** **fuori dal bordo destro della tavola**, su un listello avvitato di costa, con la staffa sulle due viti lunghe dei cuscinetti del carrello Y.
+  **Alternative scartate:** **il corridoio di sinistra** (140 mm liberi, niente da costruire, l'opzione che avevo raccomandato) — scartata dall'utente con l'argomento che la chiude: *il motore è a destra, a sinistra non ci sono cavi da prendere*, e trascinarli per 540 mm lungo la trave per riportarli indietro si paga due volte; inoltre quella striscia è la stessa dove va la scatola dell'elettronica. **Il muro dietro con la catena sopra la trave** — l'idea iniziale dell'utente: funziona, sopra Z 127,68 è tutto libero, ma in quell'angolo la catena X occupa già Z 143,7…176,2, quindi il ramo basso dovrebbe stare sopra i 180 e il muro salire a **~285 mm** contro i 176 attuali della macchina.
+  **Da rivedere se:** le cinque misure delle viti mostrano che la staffa non ci sta, o se l'ansa striscia il blocco di fine corsa (otto decimi di margine).
+
+- **Contesto:** quattro fronti aperti insieme — catena Y, PCB, cavi, monitoraggio temperature nello slicer — e l'utente chiedeva da quale partire.
+  **Decisione:** **prima i 7805**, poi la catena Y, poi i cavi, poi eventualmente la PCB, per ultimo lo slicer.
+  **Alternative scartate:** **partire dalla PCB** — non si disegna prima di sapere come entrano i fili, e dissipatori e morsetti cambiano l'ingombro del circuito. **Partire dal monitoraggio nello slicer** — mettere in pausa la stampa quando i regolatori scottano è un'impalcatura attorno a un guasto che costa due euro togliere.
+  **Da rivedere se:** i riavvii tornano dopo i dissipatori, e allora il fronte elettrico si riapre prima di tutto il resto.
+
+**Problemi aperti dopo questo blocco:**
+
+- le **cinque misure col calibro** delle due viti del carrello Y, più passo e ansa della catena: senza, la staffa non si disegna;
+- la **prova di stampa dell'attacco v4** al carrello X: consegnato il 30 novembre, mai confermato;
+- il **ramo del servo sotto carico** (dito sui due regolatori a fine stampa) e la **caduta sui 12 V**, che i dissipatori non toccano;
+- il **registro delle stampe che si perde**, rimandato.
+
+**Impatto su Vision/Pipeline:** Vision invariata. Pipeline: due note allo **Step 1** (la prova che restringe la pista termica, poi i dissipatori montati), due allo **Step 4** (il bug dell'epilogo, il registro che si perde) e **quattro allo Step 8** (percorso della catena Y, staffa sulle viti dei cuscinetti, ordine dei lavori, i buck al posto dei 7805 se si fa la PCB). Lo **stato dello Step 1** è cambiato: non più «l'ESP32 si riavvia», ma «dissipatori montati e prova a vuoto che conferma il conto; restano la prova sotto carico e il ramo 12 V».
 
 ---
 
