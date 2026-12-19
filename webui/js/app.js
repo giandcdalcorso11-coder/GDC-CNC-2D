@@ -49,6 +49,9 @@
       /* L'editor si prepara entrando, non all'avvio: la tela va adattata
          al disegno che c'è adesso, e all'avvio non c'è niente. */
       if (b.dataset.tab === 'editor' && window.Editor) Editor.apri();
+      /* Stessa ragione per il Log: l'elenco delle stampe recenti si rinfresca
+         entrando, cosi' una stampa finita mentre si era altrove e' gia' li'. */
+      if (b.dataset.tab === 'log' && window.Log && Log.apri) Log.apri();
     });
   }
 
@@ -308,6 +311,9 @@
        misura di fabbrica a quella scelta. */
     Layout.init();
 
+    /* Prima di Log: la tab Log si disegna il menu delle stampe recenti
+       chiedendo all'archivio, e prima di Stampe, che e' chi ci scrive. */
+    if (window.Archivio) Archivio.init();
     Log.init();
     Paper.init();
     Preview.init();

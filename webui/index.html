@@ -733,9 +733,19 @@
     <label class="chk"><input type="checkbox" id="log-f-msg" checked> Macchina</label>
     <label class="chk"><input type="checkbox" id="log-f-err" checked> Errori</label>
     <span class="spacer"></span>
+    <!-- IL REGISTRO DI UNA STAMPA DI PRIMA. Questo riquadro mostra quello che
+         sta succedendo adesso e muore con la pagina; l'archivio su disco --
+         js/archivio.js -- tiene il racconto delle ultime stampe, e si rilegge
+         qui dentro invece che in un secondo visore tutto suo. -->
+    <label class="chk log-scelta">Registro
+      <select id="log-storico"><option value="">In diretta</option></select>
+    </label>
     <label class="chk"><input type="checkbox" id="log-autoscroll" checked> Scorrimento automatico</label>
+    <button class="btn btn-ghost btn-small" id="btn-log-copia"
+            title="Copia negli appunti le righe che si vedono">Copia</button>
     <button class="btn btn-ghost btn-small" id="btn-log-clear">Svuota</button>
   </div>
+  <p class="log-nota" id="log-nota" hidden></p>
   <div class="log-view" id="log-view"></div>
   <form class="log-send" id="log-send">
     <input type="text" id="log-input" placeholder="Comando da inviare alla macchina…" spellcheck="false" autocomplete="off" disabled>
@@ -1173,6 +1183,7 @@
 <script src="js/state.js"></script>
 <script src="js/fogli.js"></script>
 <script src="js/api.js"></script>
+<script src="js/archivio.js"></script>
 <script src="js/logview.js"></script>
 <script src="js/nome.js"></script>
 <script src="js/font-tratto.js"></script>

@@ -3740,6 +3740,100 @@ MUTAZIONI = [
         vede="compare nella tab della stampa",
         prova="prova-ripresa.js",
     ),
+
+    # --------------- l'archivio delle stampe (2026-12-19)
+    dict(
+        nome="il record nasce alla fine della stampa invece che all'inizio",
+        file="js/archivio.js",
+        da="    metti(aperta).then(avvisa);",
+        a="",
+        vede="c\u2019e` gia` la sua riga",
+        prova="prova-archivio.js",
+    ),
+    dict(
+        nome="l'esito si scrive una volta sola, sulla prima fine",
+        file="js/stampe.js",
+        da="      if (finita(ora) && window.Archivio) Archivio.fine(corrente);",
+        a="      if (finita(ora) && window.Archivio && !corrente.fine) Archivio.fine(corrente);",
+        vede="una stampa caduta lascia il suo record",
+        prova="prova-archivio.js",
+    ),
+    dict(
+        nome="una stampa senza fine si dichiara finita lo stesso",
+        file="js/archivio.js",
+        da="    if (r.fine) return NOME[r.stato] || r.stato || 'finita';\n"
+           "    if (aperta && r.id === aperta.id) return 'in corso';\n"
+           "    return 'interrotta';",
+        a="    return NOME[r.stato] || r.stato || 'finita';",
+        vede="si legge \u00abinterrotta\u00bb",
+        prova="prova-archivio.js",
+    ),
+    dict(
+        nome="l'ultima stampa fatta resta scritta \u00abin corso\u00bb per sempre",
+        file="js/archivio.js",
+        da="    if (r.fine) return NOME[r.stato] || r.stato || 'finita';\n"
+           "    if (aperta && r.id === aperta.id) return 'in corso';",
+        a="    if (aperta && r.id === aperta.id) return 'in corso';\n"
+           "    if (r.fine) return NOME[r.stato] || r.stato || 'finita';",
+        vede="non si legge \u00abin corso\u00bb",
+        prova="prova-archivio.js",
+    ),
+    dict(
+        nome="la ripresa apre un secondo record invece di continuare il primo",
+        file="js/archivio.js",
+        da="    if (aperta && tab === t) {",
+        a="    if (false) {",
+        vede="continua in quello stesso record",
+        prova="prova-archivio.js",
+    ),
+    dict(
+        nome="le righe di adesso si attaccano al registro che si sta rileggendo",
+        file="js/logview.js",
+        da="    if (guardando) return;\n    if (!visible(l.kind)) return;",
+        a="    if (!visible(l.kind)) return;",
+        vede="non si attacca al registro",
+        prova="prova-archivio.js",
+    ),
+    dict(
+        nome="il registro di una stampa cresce senza tetto",
+        file="js/archivio.js",
+        da="      aperta.righe.splice(0, aperta.righe.length - TETTO);",
+        a="",
+        vede="non cresce senza fine",
+        prova="prova-archivio.js",
+    ),
+    dict(
+        nome="del registro si tengono le prime righe invece delle ultime",
+        file="js/archivio.js",
+        da="      aperta.righe.splice(0, aperta.righe.length - TETTO);",
+        a="      aperta.righe.splice(TETTO);",
+        vede="restano sono le ULTIME",
+        prova="prova-archivio.js",
+    ),
+    dict(
+        nome="la potatura butta via le stampe recenti invece delle vecchie",
+        file="js/archivio.js",
+        da="        tutti.sort(function (a, b) { return b.inizio - a.inizio; });\n        var limite",
+        a="        tutti.sort(function (a, b) { return a.inizio - b.inizio; });\n        var limite",
+        vede="restano sono le piu` recenti",
+        prova="prova-archivio.js",
+    ),
+    dict(
+        nome="il menu non si accorge delle stampe nate dopo l'avvio",
+        file="js/logview.js",
+        da="    if (window.Archivio) Archivio.cambiato(riempiStorico);",
+        a="",
+        vede="compare nel menu a tendina",
+        prova="prova-archivio.js",
+    ),
+    dict(
+        nome="\u00abSvuota\u00bb resta premibile mentre si rilegge una stampa",
+        file="js/logview.js",
+        da="    b.disabled = !!guardando;",
+        a="    b.disabled = false;",
+        vede="\u00abSvuota\u00bb e` bloccato",
+        prova="prova-archivio.js",
+    ),
 ]
 
 

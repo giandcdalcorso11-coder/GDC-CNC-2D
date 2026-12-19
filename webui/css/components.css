@@ -757,8 +757,36 @@ label.stack { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px
 .log-toolbar {
   display: flex;
   align-items: center;
+  /* Va a capo: col menu delle stampe recenti la barra non ci sta piu' su uno
+     schermo stretto, e senza questo l'ultimo pulsante finiva fuori. */
+  flex-wrap: wrap;
   gap: 14px;
+  row-gap: 8px;
   padding: 9px var(--gap);
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+
+/* Il menu delle stampe recenti. Si allarga quanto gli serve ma non oltre:
+   un nome lungo non deve spingere fuori i pulsanti che gli stanno accanto. */
+.log-scelta { gap: 7px; }
+.log-scelta select { max-width: 320px; }
+@media (max-width: 760px) {
+  .log-scelta { flex: 1 1 100%; }
+  .log-scelta select { max-width: none; flex: 1 1 auto; }
+}
+
+/* La riga che dice quale stampa si sta rileggendo. Sta FUORI dal riquadro
+   delle righe e non dentro: dentro scorrerebbe via insieme al registro, e la
+   domanda a cui risponde -- «di che stampa sto leggendo?» -- si fa proprio
+   mentre si e' in mezzo alle righe. */
+.log-nota {
+  margin: 0;
+  padding: 8px var(--gap);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-dim);
+  background: var(--bg-raised);
   border-bottom: 1px solid var(--line);
   flex: 0 0 auto;
 }

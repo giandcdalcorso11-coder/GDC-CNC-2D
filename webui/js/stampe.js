@@ -302,6 +302,12 @@ var Stampe = (function () {
 
     costruisci(t);
     elenco.push(t);
+    /* IL RACCONTO COMINCIA A ESSERE SCRITTO SU DISCO DA QUI. La tab e'
+       volatile per costruzione — si chiude, e col tetto delle sei se ne va
+       anche da sola — quindi quello che racconta vive finche' vive la
+       pagina. L'archivio e' l'altra meta': la stessa storia, ma che resta.
+       Vedi js/archivio.js. */
+    if (window.Archivio) Archivio.apre(t);
     potatura();
     return t;
   }
@@ -689,6 +695,11 @@ var Stampe = (function () {
 
   function registra(t, riga) {
     t.registro.push(riga);
+    /* LA STESSA RIGA, ANCHE SU DISCO. Passa di qui e non da un secondo
+       ascoltatore di `Log` dentro all'archivio: «di chi e' questa riga» e'
+       una domanda sola, e la risposta la da' questo file. Un modulo che se
+       la rifacesse per conto suo prima o poi direbbe il contrario. */
+    if (window.Archivio && sua(t)) Archivio.riga(riga);
     if (t.registro.length > TETTO_REG) t.registro.shift();
     var el = document.getElementById('reg-' + t.id);
     if (!el) return;
@@ -727,6 +738,9 @@ var Stampe = (function () {
      più — se no la durata resterebbe quella di quando era caduta. */
   function ripresa(t) {
     t.fine = null;
+    /* L'archivio deve disfare la stessa cosa: il suo record di questa stampa
+       porta scritta una fine che non e' piu' vera. */
+    if (window.Archivio) Archivio.apre(t);
     var b = document.querySelector('[data-chiudi="' + t.id + '"]');
     if (b) { b.disabled = true; b.title = 'Si chiude quando la stampa è finita'; }
     var spia = document.getElementById('spia-' + t.id);
@@ -775,6 +789,14 @@ var Stampe = (function () {
         if (spia) spia.className = 'tab-spia tab-spia-' + ora;
         aggiorna(corrente);
       }
+      /* L'ESITO ARCHIVIATO, E FUORI DAL «solo la prima volta» QUI SOPRA. Una
+         stampa puo' finire due volte: «fine» quando la macchina si ferma, poi
+         «errore» un istante dopo, quando si scopre che una riga non era mai
+         arrivata. Dentro a quel `if` l'archivio avrebbe sentito solo la prima
+         e sarebbe rimasto a dire «finita» di una stampa caduta. Si chiama a
+         ogni stato finale; se non e' cambiato niente, l'archivio non scrive.
+         Dopo `aggiorna`, perche' e' li' che `t.stato` diventa quello vero. */
+      if (finita(ora) && window.Archivio) Archivio.fine(corrente);
       /* `corrente` NON si azzera qui: resta la stampa del Sender finche' non
          ne parte un'altra, e fino ad allora le righe che continuano ad
          arrivare sono ancora sue. Chi deve sapere se c'e' qualcosa che si

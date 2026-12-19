@@ -46,6 +46,7 @@ Si disattiva dalla tab Impostazioni.
 | `js/state.js` | stato centrale e notifiche fra moduli |
 | `js/api.js` | comunicazione con FluidNC e modalità finta |
 | `js/logview.js` | la tab Log |
+| `js/archivio.js` | il registro delle stampe recenti, salvato su disco |
 | `js/paper.js` | piano, foglio, percorso sul piano |
 | `js/svgimport.js` | lettura dell'SVG, appiattimento delle curve, diradamento |
 | `js/optimize.js` | saldatura, doppioni, ordine e verso, stima del tempo |
@@ -121,6 +122,33 @@ l'editor non avrebbe coordinate in cui portare gli altri livelli da disegnare
 dietro, e la tela resterebbe vuota proprio mentre si guarda dove incollare.
 L'ingombro copiato non va corretto dopo: `refit()` salta i livelli vuoti e non
 lo tocca, e al primo contenuto `rigenera()` lo usa come ancora.
+
+## Il registro delle stampe resta
+
+Nella tab Log, il menu **«Registro»** rilegge il racconto delle ultime stampe:
+data, nome del disegno, com'è andata e quanto è durata. Fino al 19 dicembre
+quel racconto moriva con la pagina — la tab della stampa teneva 400 righe e
+non le scriveva da nessuna parte, il riquadro del Log ne tiene 800 in memoria
+— e una stampa finita con un `error:` nell'epilogo non lasciava, il giorno
+dopo, niente da leggere.
+
+**Si scrive durante la stampa, non alla fine**, ed è la cosa da non
+dimenticare toccando `js/archivio.js`: il registro che serve davvero è quello
+della stampa che *non* è finita bene, cioè quella in cui la pagina si è chiusa
+a metà. Un record scritto solo in fondo mancherebbe esattamente nel caso per
+cui esiste. La riga nell'archivio nasce quando la stampa parte, si riscrive
+ogni quindici secondi finché arrivano righe nuove, e si chiude con l'esito. Una
+stampa senza fine si legge **«interrotta»**, non «finita»: un esito che nessuno
+ha visto è peggio di nessun esito.
+
+**Ha un database suo**, `gdc-cnc2d-log`, separato da quello dei disegni
+recenti. Aggiungere un negozio a `gdc-cnc2d` vorrebbe dire alzarne la versione,
+e quel numero finirebbe scritto in due file che devono restare d'accordo: il
+giorno in cui uno dei due apre con la versione vecchia, a smettere di salvare
+sono i *disegni*.
+
+**«Svuota» non lo tocca**, e mentre si rilegge una stampa è bloccato: era il
+pulsante che lasciava credere di avere in mano tutto quello che c'era.
 
 ## Il marchio nell'intestazione
 
