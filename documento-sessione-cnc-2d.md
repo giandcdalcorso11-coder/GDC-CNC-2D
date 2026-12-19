@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 147
-**Ultimo aggiornamento:** 2026-12-18 17:25
+**Versione:** 148
+**Ultimo aggiornamento:** 2026-12-19 14:10
 
 ## Regole di co-editing
 
@@ -1321,8 +1321,45 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - [2026-11-13] **Il fronte SLICER ha letto questo lavoro e detto cosa integrare** (vedi le due note del 2026-11-13 nello Step 4): i motori restano qui, mentre controlli, penne, catalogo-come-cartella e provenienza passano di là. **Due disallineamenti trovati leggendo, da risolvere nella pulizia dello Step 15:** il codice delle stampe sta sul branch `claude/quirky-bohr-u9ktwd` mentre il documento sta su `claude/elegant-knuth-0396no`, dove `stampe/` contiene **solo** i 30 file di `.lavoro/` — immagini di lavorazione e un intero progetto 3MF, cioè residui — quindi il documento descrive settanta file che su quel branch non esistono; e va deciso se `stampe/` vive su un branch solo o su entrambi.
 - [2026-11-28] **Primo collaudo dell'utente sul PC: il server parte, ma un file col nome «Scultura “18” …» non si caricava.** Causa: nome del file in un'intestazione HTTP. Corretto (commit `30b596f`); vedi la voce di storico del 2026-11-28 15:50.
 - [2026-12-17] **Portachiavi del pallone Mikasa** (`.3mf` + foto, stile Layer, con catenina e anello): eseguito con successo dall'utente. Nuovo motore `stampe/portachiavi.py` (fette geometriche sulla mesh); vedi la voce del 2026-12-18 17:25.
+- [2026-12-19] **Foto di persone: soggetto a mano, sfondo leggero, volti, trama uniforme** (Onde e Tratti). Il separare le figure per luminosità funzionava solo sulla foto della spiaggia: ora si dà un contorno del soggetto (`soggetto`), zone da togliere (`fuori`), peso dello sfondo (`sfondo`), ellissi dei volti (`volti`) e livelli di dettaglio per Tratti (`trama`). Vedi la voce del 2026-12-19 14:10.
 
 ## Storico sessioni
+
+### [2026-12-19 14:10] (stampe) Foto di coppia in Tratti e Onde: soggetto isolato, sfondo leggero, volti leggibili, trama uniforme
+
+**Riepilogo:** per due foto di coppia (una con porta verde, una in bianco su sfondo scuro) il motore delle foto ha imparato a mettere in primo piano le figure con lo sfondo leggero e a rendere leggibili i volti; l'utente ha confermato la coppia in **Tratti** e ne ha chiesto le versioni meno dettagliate.
+
+**Cosa è stato fatto:**
+
+**Bug: nelle foto con sfondo scuro le «persone» erano il fogliame**
+
+**Sintomo:** su una foto con vegetazione scura Onde e Tratti riempivano di righe tutto lo sfondo e le due persone non si leggevano.
+**Causa:** accertata — `foto_tratti.persone()` separa le figure con una **soglia di luminosità** (<92) e tiene i pezzi grandi; era tarata sulla foto della spiaggia, dove le persone erano scure e lo sfondo chiaro. Con il fogliame scuro prende lo sfondo; con vestiti bianchi su sfondo scuro prende l'opposto.
+**Fix applicato:** il soggetto si può dare a mano (`soggetto` = poligono in pixel della foto intera, `fuori` = poligoni da togliere, ad esempio ospiti sullo sfondo); dal poligono si toglie il verde della vegetazione (G > R+5 e G > B+3), si ammorbidisce il bordo e si riempiono i buchi. Verificato con la maschera sovrapposta alla foto, su entrambe le foto.
+
+**Bug: sui volti compariva un cerchio, «una lente d'ingrandimento»**
+
+**Sintomo:** segnalato dall'utente: nelle anteprime con più dettaglio sui volti si vedeva un cerchio attorno a ciascuna faccia.
+**Causa:** accertata — due cose insieme: disegnavo il **contorno dell'ellisse** del volto come tratto, e dentro l'ellisse la trama era più fine che fuori (scalino di densità).
+**Fix applicato:** niente contorno; **trama uguale su tutta la figura**, e cambia solo il tono, che sui volti sfuma (sfocatura 10 px della maschera) verso un tono stirato sul loro intervallo di luminosità (4°–96° percentile). Verificato a vista e confermato dall'utente.
+
+- **Sfondo:** con un soggetto, lo sfondo diventa righe grigie rade (`sfondo`, peso 0–1, default 0,35): niente paesaggio inventato.
+- **Volti:** al primo tentativo il tono locale ad alto contrasto li faceva due macchie nere; con il tono stirato sul volto escono occhio, naso, bocca, orecchio. Si aggiungono i tratti dei lineamenti (valli scure a piccola scala).
+- **Tono misto per figure chiare** (camicia, abito): 40% contrasto locale + 60% luminosità vera, altrimenti la trama del tessuto riempie tutto di tratteggio.
+- **Livelli di dettaglio di Tratti con soggetto:** passo della trama per livello (2,4 → 0,42 mm); in `lavoro.py` `TRATTI_TRAMA`. Coppia: dettagliato 2157 sollevamenti, **medio 1644**, essenziale 963 — nell'**essenziale i volti non si leggono più**, nel medio sì.
+- Confronto: **Onde** su queste foto si legge meno (righe da 1,7 mm bastano per le sagome, non per i volti), ma ha ~5 volte meno sollevamenti.
+
+**Decisioni prese:**
+- Contesto: dopo i primi tentativi (foto intera, ritaglio, soggetto, volti) l'utente doveva scegliere lo stile per la coppia.
+- Decisione: **Tratti** per la coppia (file definitivo: `coppia-tratti-FINALE.svg`, più le versioni medio ed essenziale).
+- Alternative scartate: Onde (volti poco leggibili); foto intera senza soggetto (le figure non si leggevano); tono locale ad alto contrasto sui volti (macchie nere); tratteggio a densità diversa sui volti (cerchio visibile).
+- Da rivedere se: Tratti risulta troppo lento sulla macchina (2157 sollevamenti): provare il medio.
+
+**File consegnati/modificati:** `stampe/foto_tratti.py` (soggetto, fuori, volti, sfondo, trama, tono uniforme), `stampe/foto_onde.py`, `stampe/lavoro.py` (opzioni `soggetto`, `fuori`, `volti`, `sfondo`, `trama`; `TRATTI_TRAMA`), `stampe/README.md`, `stampe/lavori/coppia-figure/` (porta verde: Onde e Tratti, `coppia-tratti-FINALE*.svg`), `stampe/lavori/coppia-bianco/` (foto in bianco: Onde e Tratti) — branch `claude/quirky-bohr-u9ktwd`. Pagina catalogo creata come artefatto privato e consegnati SVG definitivi in chat.
+
+**Impatto su Vision/Pipeline:** nota nello Step 16. **Resta da fare:** il contorno del soggetto è tracciato a mano per ogni foto; da valutare un modo per disegnarlo con il mouse nello strumento.
+
+---
 
 ### [2026-12-18 17:25] (stampe) Il portachiavi del pallone Mikasa: Layer con catenina e anello, disegno eseguito
 
