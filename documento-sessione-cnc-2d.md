@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 153
-**Ultimo aggiornamento:** 2026-12-19 21:40
+**Versione:** 154
+**Ultimo aggiornamento:** 2026-12-22 18:35
 
 ## Regole di co-editing
 
@@ -950,6 +950,11 @@ mano a mano che le misure arrivano):
 - [2026-12-19] **Ordine dei lavori deciso, e non è quello che sembrava.** L'utente chiedeva se partire dalla catena Y, dalla PCB, dai cavi o dal monitoraggio delle temperature nello slicer. Prima di tutti e quattro vengono **i 7805**, perché dissipatori e morsetti **cambiano l'ingombro fisico del circuito**: disegnare la PCB o tagliare i cavi a misura prima vuol dire rifarli. Poi la **catena Y**, perché finché metà del percorso non esiste un cavo non si taglia a misura. I **cavi** dopo. La **PCB** non adesso: non si disegna prima di sapere come entrano i fili, e quella informazione la danno i cavi. Il **monitoraggio nello slicer** per ultimo — mettere in pausa la stampa quando i regolatori scottano è un'impalcatura attorno a un guasto che costa due euro togliere.
 - [2026-12-19] **Se si farà la PCB, è il momento di togliere i 7805.** La PCB risolve davvero **la caduta sui 12 V** (giunti saldati al posto di contatti a frizione) ma **non il calore**: un lineare brucia `(12 − 5) × I` su qualunque supporto, e una buona piazzola di rame vale 35÷40 °C/W contro i 19 di un alettato da nove euro. Due moduli buck al posto loro dissipano ~0,2 W invece di 1,75 e 4,2: il problema termico non si risolve, **sparisce**. In più un buck regola finché l'ingresso sta sopra ~6 V contro i 7 di un 7805, quindi l'ESP32 non andrebbe più in brownout anche se la caduta restasse — con un dettaglio controintuitivo da ricordare: il buck assorbe **potenza** costante, quindi se i 12 V calano la corrente *sale* e la caduta peggiora di suo; sono i 5 V a restare fermi, ed è quello che conta. L'upgrade a switching era già previsto nelle decisioni dello Step 1 come «il passo successivo».
 
+- [2026-12-22] **Le cinque misure sono arrivate, e il CAD le conferma tutte.** Binario a **31,20** (lui 30), base del carrello **36,93** (lui 36), differenza **5,68** (lui 6), interasse **15,00** (lui 15), facce interne dei cuscinetti grandi **52,00** (lui 51). **Due correzioni alla nota del 2026-12-19:** *(1)* le due viti **non** sono distanziate lungo Y — sono affiancate **di traverso al binario**, e il tiro è lungo Y; e non sono due ma **quattro**, due coppie a Y −105,87 e −165,87, 60 mm l'una dall'altra (si usa quella di dietro). *(2)* fra binario (31,20) e piastra inferiore del carrello (32,12) ci sono **0,92 mm**: la catena, alta 23, **sotto il carrello non passa**, si ferma al bordo Y −95,77 e il pezzo la prende lì sporgendo all'indietro. Le viti nel file non ci sono, ma i **quattro rulli** che reggono sì: i loro assi sono gli assi delle viti.
+- [2026-12-22] **NIENTE LISTELLO DI LEGNO: la catena scorre sul binario in acciaio.** *Supera la decisione del 2026-12-19* (catena fuori dal bordo destro su un listello da ~385 mm), su indicazione dell'utente. Il binario fa da pavimento e **l'ansa si forma fuori dal binario**, oltre la sua estremità; nell'assieme aggiornato il capo fisso è già piazzato a Y 316…361, sulla tavola. Cade con questo tutto il problema della quota a cui mettere il listello, e un pezzo da costruire.
+- [2026-12-22] **STAFFA DEL CARRELLO Y, v3 CONSEGNATA.** 37,0 × 46,9 × 23,0 mm, **13 176 mm³**, ~16,7 g, un solido. Fondo a Z 36,93 — la faccia alta della piastra — per tutto il pezzo, piede e forcella insieme: si stampa coricato senza un supporto e appoggia con tutta l'impronta. Si trattiene su due viti M3 con **tagli a elle la cui gamba è trasversale al tiro**, e i dadi che ci sono già passano in una **cava a elle** sotto il piede senza essere toccati. Dalla v2 alla v3, su quattro rilievi dell'utente: fondo che collega il centro sotto, setto centrale da 5,9 a 15,8 mm, tasche degli incastri riempite, rinforzi in diagonale (+29% di materiale). **Da controllare prima di montare:** asole da 3,2 che accettino le M3, cava da 7 che ingoi i dadi lungo tutta la elle, e il «tetto» sopra le punte delle viti, che nel CAD non c'è.
+- [2026-12-22] **Come si prova che un pezzo non ruba corsa alla catena: lo si confronta con una maglia vera.** Aggiungendo materiale dentro al volume in cui la catena si muove, la prima maglia ha cominciato a toccare da −20° invece che da −37. Misurando pezzo per pezzo si è visto che i colpevoli erano **due e opposti** — scendendo la maglia tuffa il muso sul **fondo**, salendo porta la schiena sul **setto** — e che i limiti erano due: fondo libero da Y −78, setto da −76. Sistemati quelli, resta un residuo alle estremità (10,42 mm³ a −37°, 1,40 a +6°): mettendo **due maglie vere** una contro l'altra vengono **10,39 e 1,40**. È il giunto della catena, non il pezzo. *Il paragone col pezzo originale è l'unico modo di sapere di chi è la colpa, e costa una prova in più.*
+
 ### Step 9 — Il telecomando della macchina
 
 **Stato:** **completato** (2026-11-03) — **la stampa a due colori è stata portata a termine senza toccare il portatile.** L'ha confermato l'utente: cambio penna annunciato dal cicalino, procedura chiusa dai tasti, anello a raccontare il resto. *Supera lo stato del 2026-11-02* («non resta nessuna taratura», ma il criterio era ancora aperto) e quello del 2026-10-31 («mancato per un tasto solo»: il tasto RIPRENDI è stato aggiustato e ha funzionato). **Il lavoro non è finito qui:** i cinque lavori che restano — la SD, i dispositivi, il firmware da ricaricare, l'interruttore, il tasto che chiude il racconto — stanno nello **Step 13**, aperto il 2026-11-08
@@ -1264,6 +1269,8 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - [2026-11-09] **Era lo Step 14, rinumerato a 15** nella stessa giornata quando è arrivato il lavoro sui riempimenti: la pulizia deve restare l'ultima della fila, e il numero lo dice senza doverlo spiegare.
 - [2026-11-15] **Due cose da sistemare in `webui/README.md`, trovate passando:** la tabella **«I file»** elenca diciotto file e ne mancano una decina — fra cui `editor.js`, `fogli.js`, `selezione.js`, `tocco.js`, `riempi.js`, `matita.js`, cioè metà di quello che l'applicazione fa oggi; e l'elenco **«Cosa manca»** promette ancora cose fatte da settimane (l'invio del programma alla macchina, il riempimento a tratteggio). Non toccati adesso di proposito: aggiungere una riga a una tabella che ne ha dieci di buchi la fa sembrare aggiornata senza esserlo, ed è esattamente il genere di mezza verità che questo step esiste per togliere. Si rifanno entrambi in un colpo, qui.
 
+- [2026-12-22] **Il banco CAD entra nel repository, dopo che una cartella temporanea se l'è portato via.** Gli script con cui si disegnano e si verificano i pezzi stampati vivevano nello scratchpad della sessione. Sostituito il contenitore, sono spariti tutti insieme con le mesh in cache, i render e i file STEP caricati: i pezzi già consegnati sono salvi **solo perché erano stati mandati in chat**. Riscritti e provati uno per uno, stanno in `cad/` (commit `fc18880`), con un leggimi che riporta le tre cose che è facile sbagliare — il documento STEP da tenere vivo, il passo di griglia che non deve mai essere tondo, le maglie che sono mesh e non solidi. **Il criterio che ne esce, e che vale oltre questo caso:** quello che serve a *rifare* un pezzo sta dove sta il progetto, non dove sta la sessione.
+
 ### Step 17 — Disegnare a mano libera con la Apple Pencil
 
 **Stato:** **in corso** — idea dell'utente del 2026-11-14, discussa e **cominciata il 2026-11-15**: la **matita funziona** (interruttore nella barra dell'editor, finestrella con la «mano ferma», tratto che nasce sotto la punta e al distacco diventa una forma con i suoi nodi e le sue maniglie), con il rifiuto della **mano appoggiata**. **La prova sull'iPad l'ha fatta l'utente il 2026-11-15 e il gesto funziona** («Step 17, mano e zoom sono stati testati e funzionano»): resta la **carta**, che aspetta la macchina come per i riempimenti. Resta per intero la **fase 2**, l'iPad come tavoletta grafica del PC, che l'utente ha chiesto il 2026-11-15 e rimandato lui stesso a quando saremo davanti al computer.
@@ -1336,6 +1343,99 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - [2026-12-19] **Foto di persone: soggetto a mano, sfondo leggero, volti, trama uniforme** (Onde e Tratti). Il separare le figure per luminosità funzionava solo sulla foto della spiaggia: ora si dà un contorno del soggetto (`soggetto`), zone da togliere (`fuori`), peso dello sfondo (`sfondo`), ellissi dei volti (`volti`) e livelli di dettaglio per Tratti (`trama`). Vedi la voce del 2026-12-19 14:10.
 
 ## Storico sessioni
+
+### [2026-12-22 18:35] (meccanica) La staffa della catena Y, dalle misure alla v3 — e un contenitore che si porta via il banco
+
+**Riepilogo:** arrivate le misure del carrello Y e confermate una per una dal CAD, la staffa della catena è stata disegnata in tre giri guidati dai rilievi dell'utente sullo slicer; a metà strada il contenitore della sessione è stato sostituito portandosi via script e file caricati, e da lì la decisione di tenere il banco CAD nel repository.
+
+**Cosa è stato fatto:**
+
+**Le misure sono arrivate, e il CAD le conferma tutte.** L'utente le ha prese col calibro e ha osservato, giustamente, che molte si potevano leggere dal file. Controllato: è vero, e tornano.
+
+| | lui col metro | CAD |
+|---|---|---|
+| piano del binario | 30 mm | **31,20** |
+| base del carrello | 36 mm | **36,93** |
+| differenza | 6 mm | **5,68** |
+| interasse viti | 15 mm | **15,00** |
+| fra i cuscinetti grandi | 51 mm | **52,00** (facce interne) |
+
+Le viti non sono modellate, ma i **quattro rulli** che reggono sì (`cuscinetto 9-12`, Ø6 × 2,5, asse verticale): i loro assi *sono* gli assi delle viti, a X **152,5** e **167,5**.
+
+**Due correzioni a quanto scritto il 2026-12-19, trovate misurando:**
+
+1. La nota di quel giorno dice che le due viti sono «distanziate **lungo Y**, cioè lungo la direzione del tiro». **Non è così:** sono affiancate **di traverso al binario** (stessa Y, X diverse), e il tiro della catena è lungo Y. Cambia il pezzo in modo sostanziale, perché sposta il problema dal momento di ribaltamento al modo in cui le viti sono trattenute. E non sono due ma **quattro**: due coppie identiche, a Y −105,87 e −165,87, 60 mm l'una dall'altra. Si usa solo la coppia di dietro.
+2. Fra la faccia alta del binario (**31,20**) e la piastra inferiore del carrello (**32,12**) ci sono **0,92 mm**. La catena è alta 23: **sotto il carrello non passa**. Si ferma al bordo (Y −95,77) e il pezzo deve andarla a prendere lì, sporgendo all'indietro. Non è una piastrina piatta: è un piede con un braccio.
+
+**Un disegno quotato prima del solido, e ha ripagato subito.** Sezione di fianco più pianta, tutte le quote dal CAD. Disegnandolo è saltato fuori un errore mio: avevo detto che il canale del gancio deve aprirsi *di traverso al tiro*. Sbagliato per due motivi, e tutti e due si vedono solo misurando — di traverso **non si può** (a quell'altezza i due cuscinetti grandi lasciano un corridoio di 52 mm e il piede non entra né esce di lato), e **non serve**, perché una vite seduta in fondo a una sede dalle pareti verticali regge una forza orizzontale in qualunque direzione: il verso d'entrata conta solo durante il montaggio.
+
+**Tre giri, tutti guidati da rilievi dell'utente sullo slicer.**
+
+- **v1** — 59 × 48 × 23, due piani: piede sulla piastra, forcella più in basso a sfiorare il binario, due tamponi su una terza quota.
+- **v2** — tutto su un piano a Z 36,93. Sua l'idea, e risolve tre cose insieme: niente supporti in stampa, appoggio su tutta l'impronta invece che su due tamponi, e soprattutto **la catena ci cade da sola** — 5,23 mm su un passo da 22,2, cioè 13,6 gradi, e il giunto ne concede 37.
+- **v3** — quattro modifiche sue, tutte nella stessa direzione: **fondo che collega il centro sotto** (da due fiancate a una scatola), **setto centrale** da 5,9 a 15,8 mm, **tasche degli incastri riempite** sulle facce esterne, **rinforzi in diagonale** sui fianchi e al centro. Da 10 211 a **13 176 mm³**, +29%.
+
+**Bug: avevo scritto che il fondo della maglia è un piano pieno da 37 mm.**
+
+**Sintomo:** nella v2 avevo dichiarato che piede e forcella si saldavano «per tutta la larghezza»; l'utente, guardando lo slicer, ha cerchiato in rosso due ponticelli sottili e ha detto che gli sembravano pochi.
+**Causa:** accertata. Quel piano pieno ce l'ha il **pezzo di inizio catena**, non la **maglia**. La maglia, misurata, è fatta di due guance spesse 2 mm, un tetto e un setto lungo 5,9 mm, e sotto in mezzo è **aperta**. Avevo preso la geometria di un pezzo per quella di un altro.
+**Fix applicato:** il fondo centrale della v3. Aveva ragione lui e il numero sbagliato era mio.
+
+**Bug: il taglio a elle tagliava il canale ma non la sede.**
+
+**Sintomo:** le viti non passavano nelle sedi (46,5 mm³ di compenetrazione), mentre il canale era libero.
+**Causa:** accertata. L'elle era scritta come un poligono a sei vertici, e quel contorno **si incrocia da sé** — il lato della gamba attraversa il fianco del canale. CadQuery ne ricavava un solido che toglieva la cosa sbagliata, senza nessun errore.
+**Fix applicato:** unione di due scatole, che non si possono incrociare. Verificato.
+
+**Bug: il canale si fermava sopra al tampone.** *Sintomo:* la vite, scorrendo verso la sede, sbatteva fra Y −112 e −108. *Causa:* il taglio partiva dalla quota del piede e il tampone davanti restava pieno sotto. *Fix:* il taglio passa anche attraverso i tamponi. Trovato dalla prova che fa scorrere la vite passo per passo, non da quella che la mette a posto finito.
+
+**Bug: l'unione usciva col solo materiale aggiunto.** *Sintomo:* la v3 veniva fuori da 19 mm invece che da 47. *Causa:* il v2 era caricato come forma OCC grezza e passato a `cq.Workplane(obj=...)`, che vuole una forma cadQuery; l'unione non protestava, restituiva solo l'addendo. *Fix:* `cq.Shape.cast`, più un controllo che pretende almeno un solido.
+
+**La prova che chiude il discorso sulla v3.** Aggiungere materiale dentro al volume in cui la catena si muove rischia di rubarle corsa, e infatti al primo giro la prima maglia toccava da −20° invece che da −37. Misurato pezzo per pezzo: scendendo la maglia tuffa il muso e trova il **fondo**, salendo porta la schiena contro il **setto**. Sono due limiti diversi — fondo libero da Y −78, setto da −76 — e si è tenuto un millimetro di margine su ciascuno. Poi il controllo che conta: la stessa maglia girata contro il pezzo **e contro una maglia vera**.
+
+| gradi | due maglie vere | il pezzo + maglia |
+|---|---|---|
+| −37° | 10,39 mm³ | 10,42 mm³ |
+| −30° | 6,22 | 6,86 |
+| −20° | 1,87 | 2,52 |
+| −12…+3° | 0,00 | 0,00 |
+| +6° | 1,40 | 1,40 |
+
+Gli stessi numeri: quel poco che resta alle estremità è il **giunto della catena**, non il pezzo. Senza quel paragone avrei dovuto scrivere «tocca da −20°» senza saper dire di chi fosse la colpa.
+
+**Il contenitore della sessione è stato sostituito, e si è portato via il banco.** Spariti tutti insieme: gli script CAD, le mesh in cache, i render e **i file STEP caricati dall'utente**. Salvi solo il repository e i pezzi già consegnati, perché erano stati mandati in chat. Il banco è stato **riscritto da zero e provato modulo per modulo** — lettura dell'assieme STEP, mesh, punto dentro una mesh, volume in comune, mesh→solido, disegno ortogonale — e messo **nel repository**, in `cad/`.
+
+Riscrivendolo si è ripresentata da sola la **trappola del passo tondo**: il primo punto di controllo era il centro esatto di una scatola da 10, e il modulo ha risposto «fuori». Non era un difetto — quel punto cade sulla diagonale fra i due triangoli della faccia, dove la parità conta due traversate invece di una. È lo stesso errore che a novembre aveva prodotto due falsi allarmi da 20 e da 175 mm³. La prova era scritta male, non il codice.
+
+**E la posa della maglia non è stata indovinata.** Il 3MF la salva nella posa di stampa, quindi non si sa come vada rimessa. Provate le **otto orientazioni** e gli scorrimenti in Y, tenendo quella in cui la forcella della v2 sta *dentro* alla maglia intera: viene **capovolta in Z**, perno a **Y −94,98** (a novembre avevo usato −95,00). Forcella contenuta al **99,91%**, due maglie di fila a **0,00 mm³** da passo 21,8 a 22,4.
+
+**Decisioni prese:**
+
+- **Contesto:** come si trattiene il pezzo sulle due viti, che non si possono allentare.
+  **Decisione:** **tagli a elle con la gamba trasversale al tiro**, idea dell'utente. Il tiro avanti-indietro lo prendono le pareti lunghe della gamba, chiuse da tutte e due le parti; i dadi tengono il sopra, il sotto e lo spostamento laterale, che è praticamente nullo.
+  **Alternative scartate:** l'**asola dritta nel senso del tiro** (la mia proposta): a trattenere il pezzo resterebbe solo l'attrito del serraggio — oggi con un fattore cento di margine, ma è **la stessa scommessa già scartata il 2026-11-28 per la clip**, perché il PETG scorre a freddo e il precarico cala da solo senza annunciarlo.
+  **Da rivedere se:** la stampa mostra che le asole da 3,2 non accettano le viti, o che la cava da 7 non ingoia i dadi.
+
+- **Contesto:** la v1 stava su due piani e serviva un supporto per stamparla.
+  **Decisione:** **tutto su un piano solo**, a Z 36,93. La forcella non scende più a cercare il binario: **la catena ci cade da sola**, 13,6 gradi su un passo.
+  **Alternative scartate:** tenere la forcella giù a sfiorare il binario, che costava supporti in stampa, due ponticelli di collegamento e una terza quota per i tamponi.
+
+- **Contesto:** il 2026-12-19 si era deciso di far correre la catena fuori dal bordo destro della tavola, su un listello di legno lungo ~385 mm.
+  **Decisione:** **niente listello.** Le maglie scorrono direttamente **sul binario in acciaio**, che fa da pavimento, e l'ansa si forma **fuori dal binario**, oltre la sua estremità. *Supera la decisione del 2026-12-19* — motivo: toglie un pezzo da costruire e un ingombro fuori sagoma, e con esso tutto il problema della quota a cui mettere il listello. Nell'assieme aggiornato l'utente ha già piazzato il capo fisso a Y 316…361, sulla tavola.
+  **Da rivedere se:** la catena, appoggiata sul binario, striscia dove non deve o esce di lato.
+
+- **Contesto:** una giornata di banco persa perché gli script vivevano nello scratchpad della sessione.
+  **Decisione:** **il banco CAD sta nel repository**, in `cad/`, con un leggimi che riporta le tre cose che è facile sbagliare (il documento STEP da tenere vivo, il passo di griglia mai tondo, le maglie che sono mesh e non solidi).
+  **Alternative scartate:** tenerlo fuori dal repository perché «è roba di servizio» — è esattamente la roba che serve a rifare un pezzo.
+
+**File consegnati/modificati:**
+- consegnati: `staffa-catena-carrelloY-v3.step` / `.stl` e `LEGGIMI-staffa-catena-Y-v3.md` (prima le v1 e v2), più il disegno quotato `staffa-y.png` e i render;
+- nuovi nel repository: `cad/misura.py`, `cad/maglia.py`, `cad/verifica.py`, `cad/inter.py`, `cad/solidi.py`, `cad/rasterizza.py`, `cad/tremf.py`, `cad/posa.py`, `cad/staffaY.py`, `cad/controlliY.py`, `cad/rendiY.py`, `cad/guarda.py`, `cad/zona.py`, `cad/README.md` (commit `fc18880` e `d091ada`);
+- modificato: questo documento.
+
+**Impatto su Vision/Pipeline:** Vision invariata. Pipeline: **quattro note nuove allo Step 8** (le misure e le due correzioni, i tre giri della staffa, la catena sul binario senza listello, la prova contro la maglia vera) e **una allo Step 15** (il banco CAD entra nel repository). Lo stato dello Step 8 non cambia: resta «in corso, in attesa dell'utente», adesso in attesa della prova di stampa della v3.
+
+---
 
 ### [2026-12-19 14:10] (stampe) Foto di coppia in Tratti e Onde: soggetto isolato, sfondo leggero, volti leggibili, trama uniforme
 
