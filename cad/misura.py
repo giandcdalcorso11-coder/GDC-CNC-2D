@@ -15,6 +15,8 @@ from OCP.TDataStd import TDataStd_Name
 from OCP.TopLoc import TopLoc_Location
 from OCP.Bnd import Bnd_Box
 from OCP.BRepBndLib import BRepBndLib
+from OCP.TopAbs import TopAbs_COMPOUND
+from OCP.TopoDS import TopoDS_Iterator
 
 _VIVI = []          # vedi sopra: i documenti non si lasciano morire
 
@@ -42,6 +44,13 @@ def foglie(st):
     Si usa `Moved` e non BRepBuilderAPI_Transform: con quest'ultimo le forme
     prese dal PROTOTIPO tornavano all'origine senza dire niente, e l'assieme
     risultava tutto ammucchiato nell'angolo.
+
+    SI SCENDE ANCHE NEI COMPOUND, e non basta fermarsi a `IsAssembly_s`.
+    Il file `tot_macchina_agg.step` del 22 dicembre tiene mezza macchina
+    dentro a due rami che XCAF NON dichiara assiemi: fermandosi li' l'elenco
+    usciva con tredici pezzi, due dei quali larghi quanto tutta la macchina,
+    e gli altri quaranta non si vedevano. Un compound e' una scatola di
+    forme: si apre e si guarda dentro, prendendo il nome dal ramo.
     """
     out = []
 
@@ -58,7 +67,19 @@ def foglie(st):
         sh = st.GetShape_s(bersaglio)
         if sh is None or sh.IsNull():
             return
-        out.append((nome(lab), sh.Moved(tot)))
+        sh = sh.Moved(tot)
+        n = nome(lab)
+        if sh.ShapeType() == TopAbs_COMPOUND:
+            k = 0
+            it = TopoDS_Iterator(sh)
+            while it.More():
+                k += 1
+                out.append(('%s#%d' % (n, k) if n != '?' else 'pezzo#%d' % k,
+                            it.Value()))
+                it.Next()
+            if k:
+                return
+        out.append((n, sh))
 
     free = TDF_LabelSequence()
     st.GetFreeShapes(free)
