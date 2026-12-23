@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 154
-**Ultimo aggiornamento:** 2026-12-22 18:35
+**Versione:** 155
+**Ultimo aggiornamento:** 2026-12-23 16:55
 
 ## Regole di co-editing
 
@@ -916,7 +916,7 @@ mano a mano che le misure arrivano):
 
 ### Step 8 — Miglioramenti della macchina: cavi, box elettronica, alloggiamenti
 
-**Stato:** in corso, **in attesa dell'utente** — progetto sui numeri del CAD, niente stampato. Tre fronti aperti il 2026-10-27: i cavi dei motori e del servo che strisciano sul piano, il circuito da chiudere in un box con coperchio trasparente, e lo spazio libero a sinistra da trasformare in alloggiamenti. **Il 2026-11-08 l'utente ha deciso l'ordine dei lavori:** prima prova delle **cerniere già pronte su MakerWorld**, poi si disegna il resto attorno a quelle — box e passacavi si progettano sulla cerniera scelta, non il contrario
+**Stato:** in corso. **Dal 2026-12-23 non è più vero che non c'è niente di stampato:** la staffa fra carrello Y e catena è stampata, montata e funziona, e la lunghezza della catena Y è decisa in **19 maglie**. Resta il montaggio della catena e il resto dello step — progetto sui numeri del CAD per tutto il resto. Tre fronti aperti il 2026-10-27: i cavi dei motori e del servo che strisciano sul piano, il circuito da chiudere in un box con coperchio trasparente, e lo spazio libero a sinistra da trasformare in alloggiamenti. **Il 2026-11-08 l'utente ha deciso l'ordine dei lavori:** prima prova delle **cerniere già pronte su MakerWorld**, poi si disegna il resto attorno a quelle — box e passacavi si progettano sulla cerniera scelta, non il contrario
 
 **Obiettivo:** nessun cavo tocca il piano in nessuna posizione dei carrelli; il circuito resta **a vista** dentro un box chiuso; fogli, penne e moduli hanno un posto sulla macchina
 
@@ -954,6 +954,9 @@ mano a mano che le misure arrivano):
 - [2026-12-22] **NIENTE LISTELLO DI LEGNO: la catena scorre sul binario in acciaio.** *Supera la decisione del 2026-12-19* (catena fuori dal bordo destro su un listello da ~385 mm), su indicazione dell'utente. Il binario fa da pavimento e **l'ansa si forma fuori dal binario**, oltre la sua estremità; nell'assieme aggiornato il capo fisso è già piazzato a Y 316…361, sulla tavola. Cade con questo tutto il problema della quota a cui mettere il listello, e un pezzo da costruire.
 - [2026-12-22] **STAFFA DEL CARRELLO Y, v3 CONSEGNATA.** 37,0 × 46,9 × 23,0 mm, **13 176 mm³**, ~16,7 g, un solido. Fondo a Z 36,93 — la faccia alta della piastra — per tutto il pezzo, piede e forcella insieme: si stampa coricato senza un supporto e appoggia con tutta l'impronta. Si trattiene su due viti M3 con **tagli a elle la cui gamba è trasversale al tiro**, e i dadi che ci sono già passano in una **cava a elle** sotto il piede senza essere toccati. Dalla v2 alla v3, su quattro rilievi dell'utente: fondo che collega il centro sotto, setto centrale da 5,9 a 15,8 mm, tasche degli incastri riempite, rinforzi in diagonale (+29% di materiale). **Da controllare prima di montare:** asole da 3,2 che accettino le M3, cava da 7 che ingoi i dadi lungo tutta la elle, e il «tetto» sopra le punte delle viti, che nel CAD non c'è.
 - [2026-12-22] **Come si prova che un pezzo non ruba corsa alla catena: lo si confronta con una maglia vera.** Aggiungendo materiale dentro al volume in cui la catena si muove, la prima maglia ha cominciato a toccare da −20° invece che da −37. Misurando pezzo per pezzo si è visto che i colpevoli erano **due e opposti** — scendendo la maglia tuffa il muso sul **fondo**, salendo porta la schiena sul **setto** — e che i limiti erano due: fondo libero da Y −78, setto da −76. Sistemati quelli, resta un residuo alle estremità (10,42 mm³ a −37°, 1,40 a +6°): mettendo **due maglie vere** una contro l'altra vengono **10,39 e 1,40**. È il giunto della catena, non il pezzo. *Il paragone col pezzo originale è l'unico modo di sapere di chi è la colpa, e costa una prova in più.*
+- [2026-12-23] **STAFFA v3 STAMPATA E MONTATA, e va bene.** Parola dell'utente: «il pezzo progettato va bene, l'incastro è perfetto e i dadi tengono bene». Cadono le tre verifiche lasciate aperte il 2026-12-22 (asole da 3,2, cava da 7 per i dadi, «tetto» sopra le punte delle viti). È il primo pezzo di questo step che esiste fisicamente.
+- [2026-12-23] **CATENA Y: 19 MAGLIE, con il capo fisso subito dopo la fine del binario.** *Supera la decisione del 2026-12-22* (capo fisso a Y 316…361, in fondo alla tavola). Là la catena doveva arrivare **distesa** — 450,0 mm di percorso, 21 maglie — e a fine corsa opposta avanzavano **255 mm in 179 mm di spazio**, cioè una gobba alta ~150 mm. Spostato il capo fisso appena oltre il binario la catena **si ripiega**: 19 × 22,00 = 418 mm, l'ansa cammina metà corsa (121,5 mm) e a fine corsa −Y la sua tangente interna cade a Y 172,0 contro i 173,0 della fine del binario — **19 è il minimo, non un numero comodo**. La punta dell'ansa esce di ~2 cm oltre il bordo della tavola a fine corsa +Y, e **l'utente accetta fino a 3÷4 cm**. Finestra per avvitare il capo fisso: perno fino a **Y 208** per stare sotto i 3 cm, fino a **Y 228** sotto i 4.
+- [2026-12-23] **Il passo della catena è 22,00, non 22,2** — misurato sulla maglia piazzata nell'assieme (perno Y 311,10 / Z 16,71, foro Y 330,15 / Z 27,70). I 22,2 usati da novembre erano **l'intervallo in cui due maglie non si compenetrano** (21,8÷22,4), e un intervallo non è una quota. Perno del capo fisso a Y 352,32 / Z 10,18, trovato con un fit di cerchi sulla mesh. **E la regola che è costata il conto sbagliato: un pezzo piazzato nel CAD non è una decisione.** Il capo fisso era appoggiato lì per vedere l'effetto, io l'ho usato come dato di progetto e ho contato due maglie di troppo. Quando una quota dipende da dove andrà un pezzo che non è ancora avvitato, la quota è provvisoria e va detto.
 
 ### Step 9 — Il telecomando della macchina
 
@@ -1343,6 +1346,42 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 - [2026-12-19] **Foto di persone: soggetto a mano, sfondo leggero, volti, trama uniforme** (Onde e Tratti). Il separare le figure per luminosità funzionava solo sulla foto della spiaggia: ora si dà un contorno del soggetto (`soggetto`), zone da togliere (`fuori`), peso dello sfondo (`sfondo`), ellissi dei volti (`volti`) e livelli di dettaglio per Tratti (`trama`). Vedi la voce del 2026-12-19 14:10.
 
 ## Storico sessioni
+
+### [2026-12-23 16:55] (meccanica) La staffa v3 regge, e la catena Y vuole 19 maglie: il capo fisso si sposta e la catena si ripiega
+
+**Riepilogo:** la staffa della catena Y, stampata e montata, va bene — «l'incastro è perfetto e i dadi tengono» — e le maglie necessarie sono **19**, non le 21 che avevo contato: provando con la catena vera l'utente ha spostato il capo fisso **subito dopo la fine del binario**, e con quello la catena smette di arrivare distesa e si **ripiega**.
+
+**Cosa è stato fatto:**
+
+- **Prova di stampa della v3: superata.** Parole dell'utente: «il pezzo progettato va bene, l'incastro è perfetto e i dadi tengono bene». Chiude le tre cose lasciate aperte il 2026-12-22 — asole da 3,2 che accettano le M3, cava da 7 che ingoia i dadi lungo tutta la elle, e il «tetto» sopra le punte delle viti che nel CAD non c'era. Era l'unica attesa rimasta sul pezzo.
+
+- **Conteggio delle maglie, tutto misurato sull'assieme e non a occhio.** Passo della catena **22,00 mm**, preso dalla maglia che l'utente ha piazzato nel CAD: perno a Y 311,10 / Z 16,71 e foro a Y 330,15 / Z 27,70, distanza 22,00. *I 22,2 usati a novembre e a dicembre non erano una quota ma l'intervallo in cui due maglie non si compenetrano* (21,8÷22,4): un intervallo non è una misura. Perno del capo fisso a **Y 352,32 / Z 10,18**, trovato con un fit di cerchi sulla mesh (`cerchi.py`, RANSAC in YZ) e non leggendolo dall'ingombro. Perno della staffa a **Y −94,98**.
+
+- **Verificato in due modi indipendenti che l'assieme è a fine corsa −Y**, cioè nella posizione in cui la catena è più tesa: il blocco di fine corsa sta a Y −231…−182 e il carrello gli è a **6,03 mm**; il pignone Y ha il centro a Y −135,87 e la cremagliera finisce a −157,69, quindi a **6,82 mm** dal limite di ingranamento. (Di passaggio: la cremagliera Y nell'assieme è **una sola da 60 denti**, 282,74 mm, non i due pezzi da 37 denti della nota del 2026-09-24.)
+
+**Bug: contate 21 maglie invece di 19**
+
+**Sintomo:** dal CAD risultava un percorso a catena tesa di 450,0 mm — 268,0 sopra al binario più 182,0 di diagonale giù sulla tavola — cioè 20,5 passi, e quindi 21 maglie. La prova reale ne ha volute 19.
+**Causa:** accertata. Non un errore di misura: **ho preso per decisione una posizione che era solo un piazzamento.** Il capo fisso stava nell'assieme a Y 316…361, in fondo alla tavola, e l'ho usato come dato. Là la catena non può ripiegarsi — deve arrivarci distesa — e la lunghezza diventa la distanza fra i due capi invece di metà corsa più l'ansa.
+**Fix applicato:** nessuna correzione al codice di misura, che era giusto. Il capo fisso si sposta subito dopo la fine del binario; la lunghezza si ricalcola sulla ripiegatura. **Verificato a posteriori che 19 è il minimo**, non un numero comodo: 19 × 22,00 = 418 mm, e con il capo fisso a Y ~190 il centro dell'ansa a fine corsa −Y cade a Y 204,9, cioè con la **tangente interna a Y 172,0 contro i 173,0 della fine del binario**. Una maglia in meno e l'ansa dovrebbe formarsi sopra al binario, dove il ramo di sotto non ha dove stare.
+
+- **Dove va a finire l'ansa, e quanto sporge.** Con la ripiegatura l'ansa cammina **metà corsa**, 121,5 mm invece di 243. Con il capo fisso a Y ~190 il centro dell'ansa va da Y 204,9 (fine corsa −Y) a Y 326,4 (fine corsa +Y) e la punta arriva a **Y ~370**, contro il bordo della tavola a **349,33**: sporge di **circa 2 cm**. L'utente la accetta («dietro fino a 3/4 cm sono accettabili: c'è aria»). Siccome ogni millimetro di spostamento del capo fisso ne sposta mezzo della punta, la finestra utile è: perno **fino a Y 208** per restare sotto i 3 cm, **fino a Y 228** per restare sotto i 4. Dalla fine del binario sono 35 mm di libertà su dove avvitarlo.
+
+**Decisioni prese:**
+
+- **Contesto:** dove fissare il capo della catena Y. Nell'assieme del 2026-12-22 era appoggiato in fondo alla tavola, a Y 316…361.
+  **Decisione:** **capo fisso subito dopo la fine del binario** (perno fra Y 175 e 208), e **catena che si ripiega** invece di arrivare distesa. Lunghezza **19 maglie, 418 mm**. *Supera la decisione del 2026-12-22* — motivo: con il capo fisso in fondo alla tavola, a fine corsa opposta avanzano **255 mm di catena in 179 mm di spazio libero**, che si alzano in una gobba di circa **150 mm**, instabile e destinata a coricarsi di lato. Ripiegata, l'avanzo non esiste: la catena ha sempre la stessa forma e l'ansa si limita a camminare.
+  **Alternative scartate:** le 21 maglie a catena distesa (vedi sopra); e arretrare il capo fisso fino a tenere l'ansa tutta sulla tavola, che costa 45 mm di spostamento per evitare una sporgenza che l'utente non considera un problema.
+  **Da rivedere se:** l'ansa, camminando, striscia sul bordo della tavola o si corica di lato.
+
+- **Contesto:** la punta dell'ansa esce dalla sagoma della tavola a fine corsa.
+  **Decisione:** **si accetta una sporgenza fino a 3÷4 cm oltre il bordo posteriore**, dichiarata dall'utente: lì non c'è niente. Diventa un vincolo di progetto per qualunque cosa si metta in quella zona in futuro — box, alloggiamenti, passacavi.
+
+**File consegnati/modificati:** solo questo documento. Nessun pezzo nuovo: la v3 resta quella consegnata il 2026-12-22. Gli script usati per le misure sono già nel repository (`cad/misura.py`, `cad/maglia.py`, `cad/rasterizza.py`).
+
+**Impatto su Vision/Pipeline:** Vision invariata. Pipeline: **Step 8**, tre note nuove e **stato aggiornato** — non è più vero che «niente è stampato», la staffa della catena Y è stampata e montata e funziona; resta aperto il montaggio della catena e tutto il resto dello step.
+
+---
 
 ### [2026-12-22 18:35] (meccanica) La staffa della catena Y, dalle misure alla v3 — e un contenitore che si porta via il banco
 
