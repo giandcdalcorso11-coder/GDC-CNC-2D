@@ -1,7 +1,7 @@
 # Documento di Sessione — CNC 2D Plotter
 
-**Versione:** 155
-**Ultimo aggiornamento:** 2026-12-23 16:55
+**Versione:** 156
+**Ultimo aggiornamento:** 2026-12-23 18:40
 
 ## Regole di co-editing
 
@@ -956,6 +956,7 @@ mano a mano che le misure arrivano):
 - [2026-12-22] **Come si prova che un pezzo non ruba corsa alla catena: lo si confronta con una maglia vera.** Aggiungendo materiale dentro al volume in cui la catena si muove, la prima maglia ha cominciato a toccare da −20° invece che da −37. Misurando pezzo per pezzo si è visto che i colpevoli erano **due e opposti** — scendendo la maglia tuffa il muso sul **fondo**, salendo porta la schiena sul **setto** — e che i limiti erano due: fondo libero da Y −78, setto da −76. Sistemati quelli, resta un residuo alle estremità (10,42 mm³ a −37°, 1,40 a +6°): mettendo **due maglie vere** una contro l'altra vengono **10,39 e 1,40**. È il giunto della catena, non il pezzo. *Il paragone col pezzo originale è l'unico modo di sapere di chi è la colpa, e costa una prova in più.*
 - [2026-12-23] **STAFFA v3 STAMPATA E MONTATA, e va bene.** Parola dell'utente: «il pezzo progettato va bene, l'incastro è perfetto e i dadi tengono bene». Cadono le tre verifiche lasciate aperte il 2026-12-22 (asole da 3,2, cava da 7 per i dadi, «tetto» sopra le punte delle viti). È il primo pezzo di questo step che esiste fisicamente.
 - [2026-12-23] **CATENA Y: 19 MAGLIE, con il capo fisso subito dopo la fine del binario.** *Supera la decisione del 2026-12-22* (capo fisso a Y 316…361, in fondo alla tavola). Là la catena doveva arrivare **distesa** — 450,0 mm di percorso, 21 maglie — e a fine corsa opposta avanzavano **255 mm in 179 mm di spazio**, cioè una gobba alta ~150 mm. Spostato il capo fisso appena oltre il binario la catena **si ripiega**: 19 × 22,00 = 418 mm, l'ansa cammina metà corsa (121,5 mm) e a fine corsa −Y la sua tangente interna cade a Y 172,0 contro i 173,0 della fine del binario — **19 è il minimo, non un numero comodo**. La punta dell'ansa esce di ~2 cm oltre il bordo della tavola a fine corsa +Y, e **l'utente accetta fino a 3÷4 cm**. Finestra per avvitare il capo fisso: perno fino a **Y 208** per stare sotto i 3 cm, fino a **Y 228** sotto i 4.
+- [2026-12-23] **Partiti i cavi nuovi (connettori header crimpati): il servo è passato ai cavi nuovi e funziona.** Subito dietro, **l'asse X ha perso passi per un giorno**: cablaggio del motore verificato e corretto (al motore rosso · verde · blu · nero, alla breadboard rosso · blu · verde · nero — il cavo incrocia verde e blu, ed è giusto così perché l'A4988 vuole le bobine sui pin adiacenti `2B·2A` e `1A·1B`, e sul 17HS4023 le bobine sono rosso+blu e verde+nero). Colpevole **probabile, non certo: un ponticello dei 3,3 V mal inserito** fra le due metà della breadboard, sui piedini del driver. **Regola che resta:** se un motore bipolare gira, le coppie sono per forza giuste — bobine isolate, accoppiate male il driver vede un circuito aperto e il motore non si muove. E: un guasto che sparisce toccando i cavi non è risolto, è rimandato. **Conseguenza operativa per questo step:** i 0,68 A per fase e l'alimentazione logica del driver vanno tolti dalla breadboard **nello step dei cavi**, prima e indipendentemente dalla PCB.
 - [2026-12-23] **Il passo della catena è 22,00, non 22,2** — misurato sulla maglia piazzata nell'assieme (perno Y 311,10 / Z 16,71, foro Y 330,15 / Z 27,70). I 22,2 usati da novembre erano **l'intervallo in cui due maglie non si compenetrano** (21,8÷22,4), e un intervallo non è una quota. Perno del capo fisso a Y 352,32 / Z 10,18, trovato con un fit di cerchi sulla mesh. **E la regola che è costata il conto sbagliato: un pezzo piazzato nel CAD non è una decisione.** Il capo fisso era appoggiato lì per vedere l'effetto, io l'ho usato come dato di progetto e ho contato due maglie di troppo. Quando una quota dipende da dove andrà un pezzo che non è ancora avvitato, la quota è provvisoria e va detto.
 
 ### Step 9 — Il telecomando della macchina
@@ -1347,9 +1348,9 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 
 ## Storico sessioni
 
-### [2026-12-23 16:55] (meccanica) La staffa v3 regge, e la catena Y vuole 19 maglie: il capo fisso si sposta e la catena si ripiega
+### [2026-12-23 18:40] (meccanica) La staffa v3 regge, la catena Y vuole 19 maglie, e i primi cavi nuovi portano con sé un intermittente
 
-**Riepilogo:** la staffa della catena Y, stampata e montata, va bene — «l'incastro è perfetto e i dadi tengono» — e le maglie necessarie sono **19**, non le 21 che avevo contato: provando con la catena vera l'utente ha spostato il capo fisso **subito dopo la fine del binario**, e con quello la catena smette di arrivare distesa e si **ripiega**.
+**Riepilogo:** la staffa della catena Y, stampata e montata, va bene — «l'incastro è perfetto e i dadi tengono» — e le maglie necessarie sono **19**, non le 21 che avevo contato: provando con la catena vera l'utente ha spostato il capo fisso **subito dopo la fine del binario**, e con quello la catena smette di arrivare distesa e si **ripiega**. Nel pomeriggio sono partiti i **cavi nuovi crimpati**: il servo funziona, ma l'asse X ha cominciato a perdere passi — cablaggio del motore verificato e **corretto**, colpevole probabile un **ponticello da 3,3 V mal inserito** sul driver, trovato e rimesso a posto.
 
 **Cosa è stato fatto:**
 
@@ -1367,6 +1368,16 @@ I sospetti, da verificare quando si arriva allo step e non prima:
 
 - **Dove va a finire l'ansa, e quanto sporge.** Con la ripiegatura l'ansa cammina **metà corsa**, 121,5 mm invece di 243. Con il capo fisso a Y ~190 il centro dell'ansa va da Y 204,9 (fine corsa −Y) a Y 326,4 (fine corsa +Y) e la punta arriva a **Y ~370**, contro il bordo della tavola a **349,33**: sporge di **circa 2 cm**. L'utente la accetta («dietro fino a 3/4 cm sono accettabili: c'è aria»). Siccome ogni millimetro di spostamento del capo fisso ne sposta mezzo della punta, la finestra utile è: perno **fino a Y 208** per restare sotto i 3 cm, **fino a Y 228** per restare sotto i 4. Dalla fine del binario sono 35 mm di libertà su dove avvitarlo.
 
+- **Primi cavi nuovi, crimpati con connettori header: il servo è passato ai cavi nuovi e funziona.** È l'inizio dello step dei cavi, che nell'ordine deciso il 2026-12-19 viene dopo la catena Y.
+
+**Bug: l'asse X perde passi, e poi smette di perderli senza che si sappia perché**
+
+**Sintomo:** dopo la sostituzione dei cavi del servo, l'asse X (quello che porta il modulo penna) perde passi durante i movimenti. Nessuna ostruzione su cremagliera o pignone, e a motori spenti il carrello scorre liscio. Staccando i 5 V del servo il motore torna a funzionare; **riattaccandoli continua a funzionare**.
+**Causa:** **probabile, non accertata.** L'utente ha poi trovato **un ponticello mal inserito: quello che porta i 3,3 V dalla metà di sotto a quella di sopra della breadboard**, sui piedini del driver. È una spiegazione sufficiente — l'alimentazione logica dell'A4988 che va e viene fa saltare impulsi di STEP senza che niente lo segnali, perché non c'è encoder — ed è coerente con un guasto che sparisce appena si toccano i cavi. **Il servo è scagionato da un dettaglio:** durante la prova di riattacco **era fermo**, e un servo fermo assorbe qualche mA contro gli 0,3÷1 A di uno che si muove, quindi quella prova non ha mai ripetuto la condizione che aveva fatto perdere i passi.
+**Fix applicato:** ponticello rimesso a posto; da lì in avanti l'asse si comporta bene e l'utente considera il problema chiuso. **Resta un intermittente spiegato ma non eliminato:** finché i 0,68 A per fase e l'alimentazione logica del driver passano da contatti a frizione di una breadboard, il guasto è rimandato, non tolto.
+
+- **Cablaggio del motore X verificato e corretto**, su richiesta dell'utente, leggendo le posizioni dalle due foto. Al motore l'ordine è rosso · verde · blu · nero; alla breadboard è rosso · blu · verde · nero — **il cavo incrocia verde e blu**, e quell'incrocio è proprio quello che serve: sull'A4988 i quattro pin del motore sono in fila `2B · 2A · 1A · 1B` e vogliono le bobine a coppie **adiacenti**, mentre sul 17HS4023 le bobine sono **rosso+blu** e **verde+nero**. **E c'è una prova che non richiede strumenti: se il motore gira, le coppie sono giuste.** Un bipolare a 4 fili ha due bobine isolate fra loro: accoppiate male, ogni canale del driver vede un circuito aperto e il motore non si muove affatto. Che perdesse passi *muovendosi* escludeva il cablaggio prima ancora di guardarlo.
+
 **Decisioni prese:**
 
 - **Contesto:** dove fissare il capo della catena Y. Nell'assieme del 2026-12-22 era appoggiato in fondo alla tavola, a Y 316…361.
@@ -1374,12 +1385,17 @@ I sospetti, da verificare quando si arriva allo step e non prima:
   **Alternative scartate:** le 21 maglie a catena distesa (vedi sopra); e arretrare il capo fisso fino a tenere l'ansa tutta sulla tavola, che costa 45 mm di spostamento per evitare una sporgenza che l'utente non considera un problema.
   **Da rivedere se:** l'ansa, camminando, striscia sul bordo della tavola o si corica di lato.
 
+- **Contesto:** l'asse X ha perso passi per un giorno e la causa è probabile ma non provata.
+  **Decisione:** **si considera chiuso** e si va avanti con i cavi, come chiesto dall'utente. Ma la chiusura vera non è «adesso funziona»: è **togliere il motore e l'alimentazione logica del driver dalla breadboard** — morsetti o saldature — ed è un lavoro dello step dei cavi, non della PCB che verrà dopo.
+  **Alternative scartate:** continuare a cercare la prova del colpevole con il banco in questo stato: su contatti a frizione un intermittente si riproduce quando vuole lui, e il tempo si spende meglio eliminando i contatti.
+  **Da rivedere se:** la perdita di passi ricompare — e in quel caso la prima cosa da rifare è quella che non è mai stata fatta: **X che si muove con il servo che alza e abbassa la penna davvero**, non alimentato e fermo.
+
 - **Contesto:** la punta dell'ansa esce dalla sagoma della tavola a fine corsa.
   **Decisione:** **si accetta una sporgenza fino a 3÷4 cm oltre il bordo posteriore**, dichiarata dall'utente: lì non c'è niente. Diventa un vincolo di progetto per qualunque cosa si metta in quella zona in futuro — box, alloggiamenti, passacavi.
 
-**File consegnati/modificati:** solo questo documento. Nessun pezzo nuovo: la v3 resta quella consegnata il 2026-12-22. Gli script usati per le misure sono già nel repository (`cad/misura.py`, `cad/maglia.py`, `cad/rasterizza.py`).
+**File consegnati/modificati:** solo questo documento. Nessun pezzo nuovo e nessuna modifica al firmware o allo slicer: la v3 resta quella consegnata il 2026-12-22. Gli script usati per le misure sono già nel repository (`cad/misura.py`, `cad/maglia.py`, `cad/rasterizza.py`).
 
-**Impatto su Vision/Pipeline:** Vision invariata. Pipeline: **Step 8**, tre note nuove e **stato aggiornato** — non è più vero che «niente è stampato», la staffa della catena Y è stampata e montata e funziona; resta aperto il montaggio della catena e tutto il resto dello step.
+**Impatto su Vision/Pipeline:** Vision invariata. Pipeline: **Step 8**, quattro note nuove e **stato aggiornato** — non è più vero che «niente è stampato», la staffa della catena Y è stampata e montata e funziona; resta aperto il montaggio della catena e tutto il resto dello step.
 
 ---
 
